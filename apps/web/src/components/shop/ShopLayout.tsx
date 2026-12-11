@@ -13,7 +13,7 @@ import {
   selectCartTotalItems,
   useEcommerceCartStore,
 } from '../../stores/ecommerceCartStore';
-import { shopRoutes, STAFF_LOGIN_PATH } from '../../lib/roleRedirect';
+import { shopRoutes } from '../../lib/roleRedirect';
 import { ShopChatWidget } from './ShopChatWidget';
 import { SearchAutocomplete } from './SearchAutocomplete';
 import { MarketplaceNotificationBell } from './MarketplaceNotificationBell';
@@ -225,20 +225,30 @@ export const ShopLayout: React.FC = () => {
                   </Link>
                 </div>
 
-                <Link
-                  to={shopRoutes.cart}
-                  className={`md:hidden relative p-2 rounded-lg bg-secondary ${
+                <div
+                  className={`md:hidden flex items-center gap-1.5 shrink-0 ${
                     searchActive ? 'hidden' : ''
                   }`}
-                  aria-label="Cart"
                 >
-                  <ShoppingCart className="w-5 h-5" />
-                  {totalItems > 0 && (
-                    <span className="absolute -top-1 -right-1 bg-primary text-primary-foreground text-[10px] font-bold min-w-4 h-4 px-1 rounded-md flex items-center justify-center">
-                      {totalItems}
-                    </span>
-                  )}
-                </Link>
+                  <Link
+                    to={shopRoutes.customerLogin()}
+                    className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-primary text-primary-foreground hover:brightness-110 transition"
+                  >
+                    Login
+                  </Link>
+                  <Link
+                    to={shopRoutes.cart}
+                    className="relative p-2 rounded-lg bg-secondary"
+                    aria-label="Cart"
+                  >
+                    <ShoppingCart className="w-5 h-5" />
+                    {totalItems > 0 && (
+                      <span className="absolute -top-1 -right-1 bg-primary text-primary-foreground text-[10px] font-bold min-w-4 h-4 px-1 rounded-md flex items-center justify-center">
+                        {totalItems}
+                      </span>
+                    )}
+                  </Link>
+                </div>
               </div>
             </div>
 
@@ -261,10 +271,10 @@ export const ShopLayout: React.FC = () => {
                   </Link>
                 ))}
                 <Link
-                  to={STAFF_LOGIN_PATH}
-                  className="ml-auto text-xs text-muted-foreground hover:text-foreground shrink-0"
+                  to={shopRoutes.customerLogin()}
+                  className="ml-auto px-3 py-1 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:brightness-110 transition shrink-0"
                 >
-                  Staff login
+                  Login
                 </Link>
               </div>
             </div>
@@ -312,7 +322,7 @@ export const ShopLayout: React.FC = () => {
               <p className="font-bold text-foreground mb-2">About</p>
               <Link to="/help/about" className="block hover:text-primary">About us</Link>
               <Link to="/help/faq" className="block hover:text-primary">Find store</Link>
-              <Link to={STAFF_LOGIN_PATH} className="block hover:text-primary">Sell with us</Link>
+              <Link to={shopRoutes.staffLogin} className="block hover:text-primary">Sell with us</Link>
             </div>
             <div className="text-xs text-muted-foreground space-y-1.5">
               <p className="font-bold text-foreground mb-2">Information</p>
@@ -322,7 +332,6 @@ export const ShopLayout: React.FC = () => {
             </div>
             <div className="text-xs text-muted-foreground space-y-1.5">
               <p className="font-bold text-foreground mb-2">For users</p>
-              <Link to={shopRoutes.customerLogin()} className="block hover:text-primary">Login</Link>
               <Link to={shopRoutes.customerSignup()} className="block hover:text-primary">Register</Link>
               <Link to={shopRoutes.account} className="block hover:text-primary">Settings</Link>
             </div>

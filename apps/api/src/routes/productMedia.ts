@@ -2,6 +2,10 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { getSupabaseAdmin } from '../lib/supabase.js';
 import { requireAuth, requireActiveSubscription, type AuthenticatedRequest } from '../middleware/auth.js';
+import {
+  backfillProductImageEmbeddings,
+  indexProductImages,
+} from '../lib/imageEmbeddings.js';
 
 function db(supabase: ReturnType<typeof getSupabaseAdmin>) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -102,6 +106,15 @@ productMediaRouter.post('/', requireAuth, requireActiveSubscription, async (req:
       if (updateError) throw updateError;
     }
 
+    // Async visual search indexing (non-blocking)
+    const imageUrlsToIndex = [
+      ...(cover ? [cover] : []),
+      ...items.filter((i) => i.media_type === 'image').map((i) => i.url),
+    ];
+    if (imageUrlsToIndex.length > 0) {
+      void indexProductImages(product_id, company_id, imageUrlsToIndex);
+    }
+
     return res.status(201).json({ success: true, data: { count: rows.length, cover_url: cover } });
   } catch (error) {
     return res.status(500).json({
@@ -133,6 +146,10 @@ productMediaRouter.patch('/cover', requireAuth, requireActiveSubscription, async
       .eq('company_id', company_id);
 
     if (error) throw error;
+
+    // Async visual search indexing for new cover image
+    void indexProductImages(product_id, company_id, [cover_url]);
+
     return res.json({ success: true, data: { cover_url } });
   } catch (error) {
     return res.status(500).json({
@@ -141,3 +158,55 @@ productMediaRouter.patch('/cover', requireAuth, requireActiveSubscription, async
     });
   }
 });
+
+/** Backfill missing visual search embeddings for online products */
+productMediaRouter.post(
+  '/reindex-embeddings',
+  requireAuth,
+  requireActiveSubscription,
+  async (req: AuthenticatedRequest, res) => {
+    const allowed = ['company_admin', 'super_admin'];
+    if (!req.userRole || !allowed.includes(req.userRole)) {
+      return res.status(403).json({ success: false, error: 'Admin access required' });
+    }
+
+    const bodyCompanyId =
+      typeof req.body?.company_id === 'string' && req.body.company_id.trim()
+        ? req.body.company_id.trim()
+        : undefined;
+    const targetCompanyId =
+      req.userRole === 'super_admin'
+        ? bodyCompanyId ?? req.companyId ?? undefined
+        : req.companyId ?? undefined;
+
+    if (req.userRole !== 'super_admin' && !targetCompanyId) {
+      return res.status(400).json({ success: false, error: 'Company context required' });
+    }
+
+    const limit =
+      typeof req.body?.limit === 'number' && Number.isFinite(req.body.limit)
+        ? req.body.limit
+        : 40;
+
+    try {
+      const result = await backfillProductImageEmbeddings({
+        companyId: targetCompanyId,
+        limit,
+      });
+
+      if (!result.configured) {
+        return res.status(503).json({
+          success: false,
+          error: 'JINA_API_KEY is not configured on the API server.',
+        });
+      }
+
+      return res.json({ success: true, data: result });
+    } catch (error) {
+      return res.status(500).json({
+        success: false,
+        error: error instanceof Error ? error.message : 'Failed to index product images',
+      });
+    }
+  },
+);

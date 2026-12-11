@@ -10,6 +10,7 @@ import { healthRouter } from './routes/health.js';
 import { salesRouter } from './routes/sales.js';
 import { shopRouter } from './routes/shop.js';
 import { marketplaceFeaturesRouter } from './routes/marketplaceFeatures.js';
+import { imageSearchRouter } from './routes/imageSearch.js';
 import { customerNotificationsRouter } from './routes/customerNotifications.js';
 import { paymentsRouter } from './routes/payments.js';
 import { paystackWebhookHandler } from './routes/paystackWebhook.js';
@@ -47,6 +48,7 @@ app.post(
   paystackWebhookHandler,
 );
 
+app.use('/api/shop/search/image', express.json({ limit: '3mb' }));
 app.use(express.json({ limit: '1mb' }));
 
 app.use(
@@ -72,6 +74,7 @@ app.use('/api/sales', salesRouter);
 app.use('/api/shop/orders', checkoutLimiter);
 app.use('/api/shop/payments', checkoutLimiter);
 app.use('/api/shop', shopRouter);
+app.use('/api/shop', imageSearchRouter);
 app.use('/api/shop', marketplaceFeaturesRouter);
 app.use('/api/shop', customerNotificationsRouter);
 app.use('/api/shop/payments', paymentsRouter);

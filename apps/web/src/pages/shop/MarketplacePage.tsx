@@ -251,20 +251,12 @@ export const MarketplacePage: React.FC = () => {
             </div>
           </div>
           {!isLoggedIn ? (
-            <div className="grid grid-cols-2 gap-2">
-              <Link
-                to={shopRoutes.customerSignup()}
-                className="text-center text-xs font-bold rounded-lg bg-primary text-primary-foreground py-2 hover:brightness-110"
-              >
-                Join now
-              </Link>
-              <Link
-                to={shopRoutes.customerLogin()}
-                className="text-center text-xs font-bold rounded-lg border border-border py-2 hover:bg-secondary"
-              >
-                Log in
-              </Link>
-            </div>
+            <Link
+              to={shopRoutes.customerSignup()}
+              className="text-center text-xs font-bold rounded-lg bg-primary text-primary-foreground py-2 hover:brightness-110"
+            >
+              Join now
+            </Link>
           ) : (
             <Link
               to={shopRoutes.account}

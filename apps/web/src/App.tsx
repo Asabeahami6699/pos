@@ -26,6 +26,7 @@ import { AccountNotificationsPage } from './pages/shop/account/AccountNotificati
 import { CustomerOrdersPage } from './pages/shop/CustomerOrdersPage';
 import { ProductDetailPage } from './pages/shop/ProductDetailPage';
 import { CategoriesPage } from './pages/shop/CategoriesPage';
+import { ImageSearchPage } from './pages/shop/ImageSearchPage';
 import { ShopChatRoomPage } from './pages/shop/ShopChatRoomPage';
 import { CustomerChatHubPage } from './pages/shop/CustomerChatHubPage';
 import { CustomerLoginPage } from './pages/shop/auth/CustomerLoginPage';
@@ -44,6 +45,7 @@ function App() {
         {/* Marketplace landing (public) */}
         <Route path="/" element={<ShopLayout />}>
           <Route index element={<MarketplaceLanding />} />
+          <Route path="search/image" element={<ImageSearchPage />} />
           <Route path="categories" element={<CategoriesPage />} />
           <Route path="categories/:categorySlug" element={<CategoriesPage />} />
           <Route path="store/:companyId" element={<StorePage />} />

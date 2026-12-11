@@ -3,9 +3,10 @@ import { DashboardHeader } from '../DashboardHeader';
 import { Button } from '../../Button';
 import { Input } from '../../Input';
 import { ProductImage } from '../../shop/ProductImage';
-import { Globe, Package, Pencil, RefreshCw, Search, Store } from 'lucide-react';
+import { Camera, Globe, Package, Pencil, RefreshCw, Search, Store } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '../../../lib/supabase';
+import { reindexProductImageEmbeddings } from '../../../lib/productMediaUpload';
 import type { Product } from '../../../hooks/useDashboardData';
 
 interface OnlineItemsTabProps {
@@ -27,6 +28,7 @@ export const OnlineItemsTab: React.FC<OnlineItemsTabProps> = ({
 }) => {
   const [query, setQuery] = useState('');
   const [refreshing, setRefreshing] = useState(false);
+  const [syncingVisual, setSyncingVisual] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const listed = useMemo(() => {
@@ -61,6 +63,35 @@ export const OnlineItemsTab: React.FC<OnlineItemsTabProps> = ({
     }
   };
 
+  const handleSyncVisualSearch = async () => {
+    setSyncingVisual(true);
+    const toastId = toast.loading('Indexing product photos for camera search…');
+    try {
+      const res = await reindexProductImageEmbeddings(companyId, 40);
+      if (res.indexed === 0 && res.remaining === 0) {
+        toast.success('Visual search is up to date', {
+          id: toastId,
+          description: `${res.alreadyIndexed} product ${res.alreadyIndexed === 1 ? 'photo' : 'photos'} already indexed`,
+        });
+      } else {
+        toast.success(`Indexed ${res.indexed} product ${res.indexed === 1 ? 'photo' : 'photos'}`, {
+          id: toastId,
+          description:
+            res.remaining > 0
+              ? `${res.remaining} more remaining — click Sync again to continue.`
+              : 'All store product photos are now searchable by camera.',
+        });
+      }
+    } catch (err) {
+      toast.error('Visual search sync failed', {
+        id: toastId,
+        description: err instanceof Error ? err.message : 'Could not sync product photos',
+      });
+    } finally {
+      setSyncingVisual(false);
+    }
+  };
+
   const unlistProduct = async (product: Product) => {
     setBusyId(product.id);
     const toastId = toast.loading(`Unlisting ${product.name}…`);
@@ -92,17 +123,31 @@ export const OnlineItemsTab: React.FC<OnlineItemsTabProps> = ({
         title="Online Items"
         subtitle="Products currently listed on the marketplace"
         secondaryAction={
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={() => void handleRefresh()}
-            disabled={refreshing || loading}
-            className="gap-1.5"
-          >
-            <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
-            Refresh
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => void handleSyncVisualSearch()}
+              disabled={syncingVisual || loading}
+              className="gap-1.5"
+              title="Index product photos so customers can find them by camera"
+            >
+              <Camera className={`w-4 h-4 ${syncingVisual ? 'animate-pulse' : ''}`} />
+              {syncingVisual ? 'Syncing…' : 'Sync Visual Search'}
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => void handleRefresh()}
+              disabled={refreshing || loading}
+              className="gap-1.5"
+            >
+              <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
+              Refresh
+            </Button>
+          </div>
         }
       />
 

@@ -24,6 +24,7 @@ export const STAFF_AUTH_PATH = '/login';
 
 export const shopRoutes = {
   home: '/',
+  imageSearch: '/search/image',
   store: (companyId: string) => `/store/${companyId}`,
   product: (companyId: string, productId: string) => `/product/${companyId}/${productId}`,
   categories: '/categories',
@@ -38,6 +39,7 @@ export const shopRoutes = {
   chatRoom: (companyId: string) => `/chat/${companyId}`,
   customerLogin: (redirect?: string) =>
     `/auth/login${redirect ? `?redirect=${encodeURIComponent(redirect)}` : ''}`,
+  staffLogin: '/auth/login?role=staff',
   customerSignup: (redirect?: string) =>
     `/auth/signup${redirect ? `?redirect=${encodeURIComponent(redirect)}` : ''}`,
 };

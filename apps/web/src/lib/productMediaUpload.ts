@@ -197,3 +197,32 @@ export async function setProductCoverImage(
     throw new Error(typeof data.error === 'string' ? data.error : 'Failed to set cover image');
   }
 }
+
+export interface ReindexEmbeddingsResult {
+  configured: boolean;
+  indexed: number;
+  failed: number;
+  alreadyIndexed: number;
+  remaining: number;
+}
+
+export async function reindexProductImageEmbeddings(
+  companyId?: string,
+  limit = 40,
+): Promise<ReindexEmbeddingsResult> {
+  const authHeaders = await getAuthHeaders();
+  const response = await fetch(`${API_BASE}/api/product-media/reindex-embeddings`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...authHeaders },
+    body: JSON.stringify({
+      ...(companyId ? { company_id: companyId } : {}),
+      limit,
+    }),
+  });
+
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(typeof data.error === 'string' ? data.error : 'Failed to sync visual search');
+  }
+  return data.data as ReindexEmbeddingsResult;
+}

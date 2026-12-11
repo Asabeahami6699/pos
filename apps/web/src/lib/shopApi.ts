@@ -421,6 +421,22 @@ export const shopApi = {
 
   markAllNotificationsRead: () =>
     shopFetch<{ success: boolean }>('/api/shop/notifications/read-all', { method: 'POST' }),
+
+  searchByImage: (payload: { image?: string; barcode?: string; limit?: number }) =>
+    shopFetch<{
+      success: boolean;
+      data: {
+        match_type: 'barcode' | 'visual';
+        detected_barcode: string | null;
+        products: Array<
+          import('../stores/ecommerceCatalogStore').ShopProduct & { similarity?: number }
+        >;
+        indexed_count?: number;
+      };
+    }>('/api/shop/search/image', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
 };
 
 export interface CustomerNotification {

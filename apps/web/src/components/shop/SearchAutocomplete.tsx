@@ -1,9 +1,11 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Package, Search, Store, X, Clock } from 'lucide-react';
+import { Camera, ImagePlus, Package, Search, Store, X, Clock } from 'lucide-react';
 import { shopApi } from '../../lib/shopApi';
 import { useEcommerceCatalogStore } from '../../stores/ecommerceCatalogStore';
+import { useImageSearchStore } from '../../stores/imageSearchStore';
 import { shopRoutes } from '../../lib/roleRedirect';
+import { CameraCaptureModal } from './CameraCaptureModal';
 
 const RECENT_KEY = 'mk-search-recent';
 const MAX_RECENT = 6;
@@ -52,13 +54,17 @@ export const SearchAutocomplete: React.FC<SearchAutocompleteProps> = ({
   const listId = useId();
   const searchQuery = useEcommerceCatalogStore((s) => s.searchQuery);
   const setSearchQuery = useEcommerceCatalogStore((s) => s.setSearchQuery);
+  const runImageSearch = useImageSearchStore((s) => s.runImageSearch);
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [recent, setRecent] = useState<string[]>(() => readRecent());
   const [open, setOpen] = useState(false);
+  const [cameraMenuOpen, setCameraMenuOpen] = useState(false);
+  const [cameraModalOpen, setCameraModalOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const wrapRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const galleryInputRef = useRef<HTMLInputElement>(null);
 
   const q = searchQuery.trim();
   const showPanel = open;
@@ -94,11 +100,37 @@ export const SearchAutocomplete: React.FC<SearchAutocompleteProps> = ({
 
   useEffect(() => {
     const onDoc = (e: MouseEvent) => {
-      if (!wrapRef.current?.contains(e.target as Node)) setOpen(false);
+      if (!wrapRef.current?.contains(e.target as Node)) {
+        setOpen(false);
+        setCameraMenuOpen(false);
+      }
     };
     document.addEventListener('mousedown', onDoc);
     return () => document.removeEventListener('mousedown', onDoc);
   }, []);
+
+  const submitVisualFile = (file: File) => {
+    setOpen(false);
+    setCameraMenuOpen(false);
+    setCameraModalOpen(false);
+    if (location.pathname !== shopRoutes.imageSearch) {
+      navigate(shopRoutes.imageSearch);
+    }
+    void runImageSearch(file);
+  };
+
+  const handleImageSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    submitVisualFile(file);
+  };
+
+  const openLiveCamera = () => {
+    setOpen(false);
+    setCameraMenuOpen(false);
+    setCameraModalOpen(true);
+  };
 
   useEffect(() => {
     setActiveIndex(-1);
@@ -159,6 +191,21 @@ export const SearchAutocomplete: React.FC<SearchAutocompleteProps> = ({
 
   return (
     <div ref={wrapRef} className={`relative w-full ${className}`}>
+      <input
+        ref={galleryInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={handleImageSelected}
+      />
+
+      <CameraCaptureModal
+        isOpen={cameraModalOpen}
+        onClose={() => setCameraModalOpen(false)}
+        onCapture={submitVisualFile}
+        onOpenGallery={() => galleryInputRef.current?.click()}
+      />
+
       <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none z-[1]" />
       <input
         ref={inputRef}
@@ -172,28 +219,72 @@ export const SearchAutocomplete: React.FC<SearchAutocompleteProps> = ({
         onChange={(e) => {
           setSearchQuery(e.target.value);
           setOpen(true);
+          setCameraMenuOpen(false);
         }}
         onFocus={() => {
           setRecent(readRecent());
           setOpen(true);
+          setCameraMenuOpen(false);
         }}
         onKeyDown={onKeyDown}
-        className="input-modern pl-9 pr-9 py-2 text-sm w-full h-9"
+        className={`input-modern pl-9 ${searchQuery ? 'pr-16' : 'pr-10'} py-2 text-sm w-full h-9`}
       />
-      {searchQuery && (
+      <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-0.5 z-[1]">
+        {searchQuery && (
+          <button
+            type="button"
+            aria-label="Clear search"
+            className="p-1 rounded-md text-muted-foreground hover:bg-secondary"
+            onClick={() => {
+              setSearchQuery('');
+              setSuggestions([]);
+              inputRef.current?.focus();
+              setOpen(true);
+            }}
+          >
+            <X className="w-4 h-4" />
+          </button>
+        )}
         <button
           type="button"
-          aria-label="Clear search"
-          className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md text-muted-foreground hover:bg-secondary z-[1]"
+          aria-label="Search by photo"
+          title="Search by photo"
+          className={`p-1.5 rounded-md transition-colors ${
+            cameraMenuOpen
+              ? 'bg-primary/15 text-primary'
+              : 'text-muted-foreground hover:text-primary hover:bg-secondary'
+          }`}
           onClick={() => {
-            setSearchQuery('');
-            setSuggestions([]);
-            inputRef.current?.focus();
-            setOpen(true);
+            setOpen(false);
+            setCameraMenuOpen((v) => !v);
           }}
         >
-          <X className="w-4 h-4" />
+          <Camera className="w-4 h-4" />
         </button>
+      </div>
+
+      {cameraMenuOpen && (
+        <div className="absolute z-[65] right-0 top-[calc(100%+0.4rem)] w-56 glass-card border border-border rounded-xl shadow-xl p-1.5 space-y-0.5">
+          <p className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+            Search by photo
+          </p>
+          <button
+            type="button"
+            className="w-full text-left px-2.5 py-2 text-sm rounded-lg hover:bg-secondary flex items-center gap-2.5 text-foreground"
+            onClick={openLiveCamera}
+          >
+            <Camera className="w-4 h-4 text-primary shrink-0" />
+            <span>Take a photo</span>
+          </button>
+          <button
+            type="button"
+            className="w-full text-left px-2.5 py-2 text-sm rounded-lg hover:bg-secondary flex items-center gap-2.5 text-foreground"
+            onClick={() => galleryInputRef.current?.click()}
+          >
+            <ImagePlus className="w-4 h-4 text-primary shrink-0" />
+            <span>Upload from gallery</span>
+          </button>
+        </div>
       )}
 
       {showPanel && (
@@ -202,6 +293,29 @@ export const SearchAutocomplete: React.FC<SearchAutocompleteProps> = ({
           role="listbox"
           className="jm-search-suggestions absolute z-[60] left-0 right-0 top-[calc(100%+0.4rem)] glass-card border border-border rounded-xl shadow-xl overflow-hidden"
         >
+          <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-border/60 bg-secondary/30">
+            <span className="text-xs text-muted-foreground flex items-center gap-1.5">
+              <Camera className="w-3.5 h-3.5 text-primary" />
+              Have the item in front of you?
+            </span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                className="text-xs font-semibold text-primary hover:underline"
+                onClick={openLiveCamera}
+              >
+                Take photo
+              </button>
+              <span className="text-muted-foreground/50">·</span>
+              <button
+                type="button"
+                className="text-xs font-medium text-muted-foreground hover:text-foreground hover:underline"
+                onClick={() => galleryInputRef.current?.click()}
+              >
+                Gallery
+              </button>
+            </div>
+          </div>
           {q.length < 2 && recent.length > 0 && (
             <div className="p-2">
               <p className="px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
