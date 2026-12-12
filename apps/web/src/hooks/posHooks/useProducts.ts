@@ -160,7 +160,7 @@ export const useProducts = (selectedBranch: Branch | null, salesType: 'retail' |
             
             if (oldProduct.price !== product.price) {
               toast.info('Price Updated', {
-                description: `${product.name} price changed to $${product.price}`,
+                description: `${product.name} price changed to ₵${product.price}`,
                 duration: 3000
               });
             }

@@ -12,7 +12,7 @@ export interface CompanyPosSettings {
 }
 
 const DEFAULTS: CompanyPosSettings = {
-  taxRatePercent: 16,
+  taxRatePercent: 0,
   discountsEnabled: true,
   maxDiscountPercent: 100,
   quickDiscounts: [5, 10, 15],

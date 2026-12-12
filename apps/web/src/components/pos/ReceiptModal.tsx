@@ -30,7 +30,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
   onNewSale,
   onPrint,
   onSave,
-  taxRatePercent = 16,
+  taxRatePercent = 0,
   discountTotal = 0,
 }) => {
   const handlePrint = () => {
@@ -105,6 +105,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
               salesperson={salesperson}
               subtotal={subtotal}
               tax={tax}
+              taxRatePercent={taxRatePercent}
               onPrint={onPrint}
               onSave={onSave}
             />

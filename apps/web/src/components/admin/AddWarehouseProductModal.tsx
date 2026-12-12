@@ -14,11 +14,16 @@ import {
   ChevronLeft,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import { uploadProductMediaFiles } from '../../lib/productMediaUpload';
-import { ProductMediaField, type MediaPreview } from './ProductMediaField';
+import { fetchProductMedia, uploadProductMediaFiles } from '../../lib/productMediaUpload';
+import {
+  ProductMediaField,
+  type ExistingMediaItem,
+  type MediaPreview,
+} from './ProductMediaField';
 import {
   OnlineListingFields,
   EMPTY_ONLINE_LISTING,
+  onlineListingFormFromProduct,
   type OnlineListingFormData,
 } from './OnlineListingFields';
 import { buildMarketplaceListingPayload } from '../../types/marketplaceListing';
@@ -27,19 +32,28 @@ import { usePhysicalBarcodeScanner } from '../../hooks/useBarcodeScanner';
 import { toast } from 'sonner';
 import { ProductCategoryPicker } from './ProductCategoryPicker';
 
+type CatalogProduct = {
+  id: string;
+  name: string;
+  sku: string;
+  barcode?: string | null;
+  price: number;
+  wholesale_price?: number | null;
+  category?: string | null;
+  image_url?: string | null;
+  description?: string | null;
+  is_online_listing?: boolean | null;
+  marketplace_listing?: unknown;
+  low_stock_threshold?: number | null;
+  cost_price?: number | null;
+};
+
 interface AddWarehouseProductModalProps {
   isOpen: boolean;
   onClose: () => void;
   companyId: string;
   onSuccess: () => void;
-  existingProducts?: Array<{
-    id: string;
-    name: string;
-    sku: string;
-    price: number;
-    wholesale_price?: number;
-    image_url?: string | null;
-  }>;
+  existingProducts?: CatalogProduct[];
 }
 
 type WizardStep = 1 | 2 | 3;
@@ -116,10 +130,12 @@ export const AddWarehouseProductModal: React.FC<AddWarehouseProductModalProps> =
   existingProducts = [],
 }) => {
   const [loading, setLoading] = useState(false);
+  const [loadingExisting, setLoadingExisting] = useState(false);
   const [step, setStep] = useState<WizardStep>(1);
   const [quantityMode, setQuantityMode] = useState<QuantityMode>('simple');
   const [scanHint, setScanHint] = useState<string | null>(null);
   const [mediaFiles, setMediaFiles] = useState<MediaPreview[]>([]);
+  const [existingMedia, setExistingMedia] = useState<ExistingMediaItem[]>([]);
   const [coverKey, setCoverKey] = useState<string | null>(null);
   const [formData, setFormData] = useState<FormData>({ ...INITIAL_FORM });
 
@@ -207,59 +223,136 @@ export const AddWarehouseProductModal: React.FC<AddWarehouseProductModalProps> =
     }
   };
 
+  const hydrateExistingProduct = useCallback(
+    async (seed: CatalogProduct, opts?: { announce?: boolean }) => {
+      setLoadingExisting(true);
+      try {
+        const { data: fullRow } = await supabase
+          .from('products')
+          .select('*')
+          .eq('id', seed.id)
+          .eq('company_id', companyId)
+          .maybeSingle();
+
+        const product = (fullRow as CatalogProduct | null) ?? seed;
+
+        const [{ data: warehouseRow }, media] = await Promise.all([
+          supabase
+            .from('warehouse_inventory')
+            .select(
+              'min_stock_level, supplier_name, batch_lot_number, notes, warehouse_location, cost_per_unit, cost_per_box, units_per_box',
+            )
+            .eq('product_id', product.id)
+            .eq('company_id', companyId)
+            .maybeSingle(),
+          fetchProductMedia(product.id),
+        ]);
+
+        let mediaItems: ExistingMediaItem[] = media;
+        if (
+          product.image_url &&
+          !mediaItems.some((m) => m.url === product.image_url)
+        ) {
+          mediaItems = [
+            { url: product.image_url, media_type: 'image' },
+            ...mediaItems,
+          ];
+        }
+
+        const hasRetail = Number(product.price) > 0;
+        const hasWholesale = Number(product.wholesale_price ?? 0) > 0;
+        const productType: FormData['productType'] =
+          hasRetail && hasWholesale ? 'both' : hasWholesale ? 'wholesale' : 'retail';
+
+        setExistingMedia(mediaItems);
+        setMediaFiles([]);
+        setCoverKey(
+          product.image_url ??
+            mediaItems.find((m) => m.media_type === 'image')?.url ??
+            null,
+        );
+
+        setFormData((prev) => ({
+          ...prev,
+          isNewProduct: false,
+          existingProductId: product.id,
+          productName: product.name || '',
+          sku: product.sku || product.barcode || '',
+          category: product.category || '',
+          productType,
+          retailPricePerUnit: product.price != null ? String(product.price) : '',
+          wholesalePricePerBox:
+            product.wholesale_price != null ? String(product.wholesale_price) : '',
+          minStockLevel: String(
+            warehouseRow?.min_stock_level ??
+              product.low_stock_threshold ??
+              prev.minStockLevel ??
+              10,
+          ),
+          supplierName: warehouseRow?.supplier_name || '',
+          batchLotNumber: warehouseRow?.batch_lot_number || '',
+          notes: warehouseRow?.notes || '',
+          warehouseLocation: warehouseRow?.warehouse_location || prev.warehouseLocation,
+          costPricePerUnit:
+            warehouseRow?.cost_per_unit != null
+              ? String(warehouseRow.cost_per_unit)
+              : product.cost_price != null
+                ? String(product.cost_price)
+                : '',
+          costPricePerBox:
+            warehouseRow?.cost_per_box != null ? String(warehouseRow.cost_per_box) : '',
+          quantityPerBox:
+            warehouseRow?.units_per_box != null
+              ? String(warehouseRow.units_per_box)
+              : prev.quantityPerBox,
+          onlineListing: onlineListingFormFromProduct(product),
+        }));
+
+        setScanHint(
+          `Loaded ${product.name} — photos, prices, category & online details filled in`,
+        );
+        if (opts?.announce !== false) {
+          toast.success('Existing product loaded', {
+            description: `${product.name} · ${mediaItems.length} media file${mediaItems.length === 1 ? '' : 's'}`,
+          });
+        }
+      } catch (error) {
+        console.error('Failed to hydrate product:', error);
+        toast.error('Could not load full product details', {
+          description: error instanceof Error ? error.message : 'Try again',
+        });
+      } finally {
+        setLoadingExisting(false);
+      }
+    },
+    [companyId],
+  );
+
   const handleExistingProductSelect = (productId: string) => {
     const product = existingProducts.find((p) => p.id === productId);
-    if (product) {
-      setFormData((prev) => ({
-        ...prev,
-        existingProductId: productId,
-        productName: product.name,
-        sku: product.sku,
-        retailPricePerUnit: product.price.toString(),
-        wholesalePricePerBox: product.wholesale_price?.toString() || '',
-      }));
-    }
+    if (!product) return;
+    void hydrateExistingProduct(product);
   };
-
-  const applyScannedProduct = useCallback(
-    (product: {
-      id: string;
-      name: string;
-      sku: string;
-      price: number;
-      wholesale_price?: number | null;
-    }) => {
-      setFormData((prev) => ({
-        ...prev,
-        isNewProduct: false,
-        existingProductId: product.id,
-        productName: product.name,
-        sku: product.sku,
-        retailPricePerUnit: product.price.toString(),
-        wholesalePricePerBox: product.wholesale_price?.toString() || '',
-      }));
-      setScanHint(`Loaded: ${product.name} (${product.sku})`);
-      toast.success('Product found', { description: product.name });
-    },
-    [],
-  );
 
   const handleBarcodeScan = useCallback(
     async (barcode: string) => {
       const code = barcode.trim();
       if (!code) return;
 
+      const normalized = code.toLowerCase();
       const localMatch = existingProducts.find(
-        (p) => p.sku.toLowerCase() === code.toLowerCase(),
+        (p) =>
+          p.sku?.toLowerCase() === normalized ||
+          p.barcode?.toLowerCase() === normalized,
       );
       if (localMatch) {
-        applyScannedProduct(localMatch);
+        await hydrateExistingProduct(localMatch);
         return;
       }
 
       const { data: bySku, error: skuError } = await supabase
         .from('products')
-        .select('id, name, sku, price, wholesale_price, barcode')
+        .select('*')
         .eq('company_id', companyId)
         .ilike('sku', code)
         .limit(1);
@@ -270,13 +363,13 @@ export const AddWarehouseProductModal: React.FC<AddWarehouseProductModalProps> =
       }
 
       if (bySku && bySku.length > 0) {
-        applyScannedProduct(bySku[0]);
+        await hydrateExistingProduct(bySku[0] as CatalogProduct);
         return;
       }
 
       const { data: byBarcode, error: barcodeError } = await supabase
         .from('products')
-        .select('id, name, sku, price, wholesale_price, barcode')
+        .select('*')
         .eq('company_id', companyId)
         .ilike('barcode', code)
         .limit(1);
@@ -287,23 +380,27 @@ export const AddWarehouseProductModal: React.FC<AddWarehouseProductModalProps> =
       }
 
       if (byBarcode && byBarcode.length > 0) {
-        applyScannedProduct(byBarcode[0]);
+        await hydrateExistingProduct(byBarcode[0] as CatalogProduct);
         return;
       }
 
+      setExistingMedia([]);
+      setMediaFiles([]);
+      setCoverKey(null);
       setFormData((prev) => ({
         ...prev,
         isNewProduct: true,
         existingProductId: '',
         sku: code,
         productName: prev.productName || '',
+        onlineListing: { ...EMPTY_ONLINE_LISTING },
       }));
       setScanHint(`New product — SKU/barcode set to ${code}`);
       toast.info('Product not in catalog', {
         description: 'Enter product details, then continue.',
       });
     },
-    [applyScannedProduct, companyId, existingProducts],
+    [companyId, existingProducts, hydrateExistingProduct],
   );
 
   usePhysicalBarcodeScanner(
@@ -390,8 +487,10 @@ export const AddWarehouseProductModal: React.FC<AddWarehouseProductModalProps> =
       onlineListing: { ...EMPTY_ONLINE_LISTING },
     });
     setMediaFiles([]);
+    setExistingMedia([]);
     setCoverKey(null);
     setScanHint(null);
+    setLoadingExisting(false);
     setStep(1);
     setQuantityMode('simple');
   };
@@ -487,14 +586,26 @@ export const AddWarehouseProductModal: React.FC<AddWarehouseProductModalProps> =
         if (productError) throw productError;
         productId = newProduct.id;
       } else if (existingProductId) {
-        const updates: Record<string, unknown> = { ...onlineProductFields };
-        if (wholesalePricePerBox) {
-          updates.wholesale_price = parseFloat(wholesalePricePerBox);
+        const updates: Record<string, unknown> = {
+          ...onlineProductFields,
+          name: productName.trim(),
+          sku,
+          barcode: sku,
+          category: category.trim() || null,
+          low_stock_threshold: parseInt(minStockLevel, 10) || 10,
+          price: parseFloat(retailPricePerUnit) || 0,
+          wholesale_price: wholesalePricePerBox
+            ? parseFloat(wholesalePricePerBox)
+            : null,
+        };
+        if (coverKey && existingMedia.some((m) => m.url === coverKey)) {
+          updates.image_url = coverKey;
         }
-        if (retailPricePerUnit) {
-          updates.price = parseFloat(retailPricePerUnit);
-        }
-        await supabase.from('products').update(updates).eq('id', existingProductId);
+        const { error: updateError } = await supabase
+          .from('products')
+          .update(updates)
+          .eq('id', existingProductId);
+        if (updateError) throw updateError;
       }
 
       if (!productId) throw new Error('No product ID available');
@@ -708,13 +819,32 @@ export const AddWarehouseProductModal: React.FC<AddWarehouseProductModalProps> =
               <Select
                 label="Product Selection"
                 value={formData.isNewProduct ? 'new' : 'existing'}
-                onChange={(value) =>
-                  setFormData((prev) => ({
-                    ...prev,
-                    isNewProduct: value === 'new',
-                    existingProductId: value === 'new' ? '' : prev.existingProductId,
-                  }))
-                }
+                onChange={(value) => {
+                  const isNew = value === 'new';
+                  if (isNew) {
+                    setExistingMedia([]);
+                    setMediaFiles([]);
+                    setCoverKey(null);
+                    setScanHint(null);
+                    setFormData((prev) => ({
+                      ...prev,
+                      isNewProduct: true,
+                      existingProductId: '',
+                      productName: '',
+                      sku: '',
+                      category: '',
+                      retailPricePerUnit: '',
+                      wholesalePricePerBox: '',
+                      onlineListing: { ...EMPTY_ONLINE_LISTING },
+                    }));
+                  } else {
+                    setFormData((prev) => ({
+                      ...prev,
+                      isNewProduct: false,
+                      existingProductId: '',
+                    }));
+                  }
+                }}
                 options={[
                   { value: 'new', label: 'Add New Product' },
                   { value: 'existing', label: 'Select Existing Product' },
@@ -735,13 +865,89 @@ export const AddWarehouseProductModal: React.FC<AddWarehouseProductModalProps> =
                       })),
                     ]}
                   />
-                  {formData.existingProductId && (
-                    <ProductMediaField
-                      value={mediaFiles}
-                      onChange={setMediaFiles}
-                      coverKey={coverKey}
-                      onCoverChange={setCoverKey}
-                    />
+                  {loadingExisting && (
+                    <p className="text-sm text-muted-foreground">Loading product details…</p>
+                  )}
+                  {formData.existingProductId && !loadingExisting && (
+                    <div className="space-y-4 rounded-xl border border-border/70 bg-card p-4">
+                      <div>
+                        <h4 className="text-sm font-semibold text-foreground">
+                          Edit pulled details
+                        </h4>
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                          Everything below was loaded from the catalog — change anything before you continue.
+                          Cost, supplier & online listing are on the later steps.
+                        </p>
+                      </div>
+
+                      <ProductMediaField
+                        value={mediaFiles}
+                        onChange={setMediaFiles}
+                        existingUrls={existingMedia}
+                        coverKey={coverKey}
+                        onCoverChange={setCoverKey}
+                      />
+
+                      <Input
+                        label="Product Name"
+                        value={formData.productName}
+                        onChange={(e) =>
+                          setFormData((prev) => ({ ...prev, productName: e.target.value }))
+                        }
+                        required
+                      />
+
+                      <ProductCategoryPicker
+                        value={formData.category}
+                        onChange={(category) =>
+                          setFormData((prev) => ({ ...prev, category }))
+                        }
+                      />
+
+                      <div className="flex items-end gap-2">
+                        <div className="flex-1">
+                          <Input
+                            label="SKU Code"
+                            value={formData.sku}
+                            onChange={(e) =>
+                              setFormData((prev) => ({ ...prev, sku: e.target.value }))
+                            }
+                          />
+                        </div>
+                        <Button type="button" variant="secondary" onClick={generateSKU}>
+                          Generate
+                        </Button>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <Input
+                          label="Retail price per unit (₵)"
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          value={formData.retailPricePerUnit}
+                          onChange={(e) =>
+                            setFormData((prev) => ({
+                              ...prev,
+                              retailPricePerUnit: e.target.value,
+                            }))
+                          }
+                        />
+                        <Input
+                          label="Wholesale price per box (₵)"
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          value={formData.wholesalePricePerBox}
+                          onChange={(e) =>
+                            setFormData((prev) => ({
+                              ...prev,
+                              wholesalePricePerBox: e.target.value,
+                            }))
+                          }
+                        />
+                      </div>
+                    </div>
                   )}
                 </div>
               ) : (
@@ -749,6 +955,7 @@ export const AddWarehouseProductModal: React.FC<AddWarehouseProductModalProps> =
                   <ProductMediaField
                     value={mediaFiles}
                     onChange={setMediaFiles}
+                    existingUrls={existingMedia}
                     coverKey={coverKey}
                     onCoverChange={setCoverKey}
                   />

@@ -231,7 +231,7 @@ export const RestockRequestCard: React.FC<RestockRequestCardProps> = ({
                     </div>
                     {item.price && (
                       <div className="text-xs text-muted-foreground">
-                        ${(item.price * item.requested_quantity).toFixed(2)}
+                        ₵{(item.price * item.requested_quantity).toFixed(2)}
                       </div>
                     )}
                   </div>

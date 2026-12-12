@@ -12,7 +12,7 @@ export const useCart = (
   salesType: 'retail' | 'wholesale',
   pricing: CartPricingOptions = {},
 ) => {
-  const taxRatePercent = pricing.taxRatePercent ?? 16;
+  const taxRatePercent = pricing.taxRatePercent ?? 0;
   const discountsEnabled = pricing.discountsEnabled !== false;
   const maxDiscountPercent = pricing.maxDiscountPercent ?? 100;
 

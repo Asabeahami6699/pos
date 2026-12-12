@@ -574,8 +574,8 @@ const downloadInvoice = useCallback(async (invoiceNumber: string, type: 'invoice
       item.product_sku.substring(0, 12), // Increased from 8 to 12
       item.quantity_requested.toString(),
       item.quantity_delivered.toString(),
-      `GHC ${item.unit_price.toFixed(2)}`,
-      `GHC ${item.total_price.toFixed(2)}`
+      `₵${item.unit_price.toFixed(2)}`,
+      `₵${item.total_price.toFixed(2)}`
     ]) || [];
 
     autoTable(doc, {
@@ -658,7 +658,7 @@ const downloadInvoice = useCallback(async (invoiceNumber: string, type: 'invoice
     doc.text(totalText, pageWidth - margin - 60, finalY + 7, { align: 'right' });
     
     doc.setFontSize(14);
-    doc.text(`GHC ${invoice.total_amount.toFixed(2)}`, pageWidth - margin, finalY + 7, { align: 'right' });
+    doc.text(`₵${invoice.total_amount.toFixed(2)}`, pageWidth - margin, finalY + 7, { align: 'right' });
 
     // Horizontal line after totals
     doc.setDrawColor(0, 0, 0);

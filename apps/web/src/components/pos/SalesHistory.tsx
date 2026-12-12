@@ -219,17 +219,17 @@ export const SalesHistory: React.FC<SalesHistoryProps> = ({
                         </div>
                       </td>
                       <td className="px-4 py-3 text-sm font-bold">
-                        ${sale.total.toFixed(2)}
+                        ₵{sale.total.toFixed(2)}
                         {isReturned && (
                           <div className="text-xs text-red-600 line-through">
-                            ${sale.total.toFixed(2)}
+                            ₵{sale.total.toFixed(2)}
                           </div>
                         )}
                       </td>
                       <td className="px-4 py-3 text-sm">
                         {sale.refunded_amount && sale.refunded_amount > 0 ? (
                           <div className="text-red-600 font-medium">
-                            -${sale.refunded_amount.toFixed(2)}
+                            -₵{sale.refunded_amount.toFixed(2)}
                           </div>
                         ) : (
                           <span className="text-muted-foreground">—</span>

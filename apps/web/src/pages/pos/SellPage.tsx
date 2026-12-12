@@ -29,6 +29,7 @@ import { useRealtimeNotifications } from '../../hooks/posHooks/useRealtimeNotifi
 
 import { useOfflineSync } from '../../hooks/posHooks/useOfflineSync';
 import { useCompanyPosSettings } from '../../hooks/posHooks/useCompanyPosSettings';
+import { usePosShift } from '../../hooks/posHooks/usePosShift';
 import { buildSupportTel } from '../../lib/supportContact';
 
 // Services
@@ -53,8 +54,10 @@ import { ReceiptModal } from '../../components/pos/ReceiptModal';
 import { CustomerModal } from '../../components/pos/CustomerModal';
 import { InvoiceDeliveryModal } from '../../components/pos/InvoiceDeliveryModal';
 import { OfflineStatusBanner } from '../../components/pos/OfflineStatusBanner';
+import { PosShiftBar } from '../../components/pos/PosShiftBar';
 import { PosReportsPanel } from '../../components/pos/PosReportsPanel';
 import { BarcodeScannerModal } from '../../components/BarcodeScannerModal';
+import { usePhysicalBarcodeScanner } from '../../hooks/useBarcodeScanner';
 import { ProductTour } from '../../components/onboarding/ProductTour';
 import { useOnboardingTourStore } from '../../stores/onboardingTourStore';
 
@@ -192,6 +195,14 @@ const SellPage: React.FC = () => {
     fetchSalesHistory
   } = useSalesHistory(selectedBranch, historyFilters);
 
+  const {
+    shift: posShift,
+    lastZReport,
+    openShift,
+    closeShift,
+    liveTotals: shiftLiveTotals,
+  } = usePosShift(selectedBranch?.id, user?.id, user?.full_name);
+
   // UPDATED: Now includes invoice functions
   const {
     restockRequests,
@@ -256,20 +267,38 @@ const SellPage: React.FC = () => {
         return false;
       }
 
+      const alreadyInCart = cart.some((item) => item.product.id === product.id);
       const added = addToCart(product, { silent: true });
       if (!added) return false;
 
-      toast.success('Added to sale', {
+      toast.success(alreadyInCart ? 'Quantity +1' : 'Added to sale', {
         description: product.name,
-        duration: 1500,
+        duration: 1200,
       });
       setSearchQuery('');
       setSelectedCategory('all');
       window.setTimeout(() => productSearchRef.current?.focus(), 50);
       return true;
     },
-    [activeTab, addToCart, lookupByScanCode, setSearchQuery],
+    [activeTab, addToCart, cart, lookupByScanCode, setSearchQuery],
   );
+
+  const scanBlockingModalOpen =
+    showPaymentModal ||
+    showReturnModal ||
+    showReceipt ||
+    showCustomerModal ||
+    showSalesTypeModal ||
+    showRestockRequestModal ||
+    showSaleDetailsModal ||
+    showInvoiceDeliveryModal ||
+    showBarcodeScanner ||
+    showMobileCart;
+
+  usePhysicalBarcodeScanner(handleProductScan, {
+    enabled: activeTab === 'products' && !scanBlockingModalOpen && !submitting,
+    minLength: 3,
+  });
 
   // Effects
   useEffect(() => {
@@ -368,7 +397,7 @@ const SellPage: React.FC = () => {
       });
 
       toast.success('Return Processed', {
-        description: `Refund: $${returnRecord.total_refund.toFixed(2)} for ${items.length} items. Stock has been updated.`,
+        description: `Refund: ₵${returnRecord.total_refund.toFixed(2)} for ${items.length} items. Stock has been updated.`,
         id: toastId,
         action: { label: 'Done', onClick: () => {} }
       });
@@ -579,10 +608,14 @@ const SellPage: React.FC = () => {
               setShowBarcodeScanner(true);
             }}
             className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl border-2 border-primary text-primary font-semibold text-sm hover:bg-primary/5 transition-colors shrink-0"
+            title="Camera / manual scan — USB scanners work anytime on this screen"
           >
             <ScanBarcode className="w-4 h-4" />
             Scan Barcode
           </button>
+          <span className="hidden lg:inline text-[11px] text-muted-foreground self-center shrink-0 max-w-[9.5rem] leading-snug">
+            USB scanner ready — scan anytime
+          </span>
           <div
             className={`text-xs font-semibold px-3 py-2 rounded-full border shrink-0 self-start sm:self-auto ${
               isWholesale
@@ -869,6 +902,15 @@ const SellPage: React.FC = () => {
           conflictCount={conflictCount}
           syncing={syncing}
           onSync={() => void runSync()}
+        />
+
+        <PosShiftBar
+          shift={posShift}
+          lastZReport={lastZReport}
+          sales={sales}
+          onOpen={openShift}
+          onClose={closeShift}
+          liveTotals={shiftLiveTotals}
         />
 
         {/* Top header */}

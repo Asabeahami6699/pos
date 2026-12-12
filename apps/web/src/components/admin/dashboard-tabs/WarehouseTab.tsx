@@ -15,6 +15,7 @@ interface WarehouseTabProps {
   setSelectedBranchFilter: (filter: string) => void;
   setIsBatchAllocationModalOpen: (open: boolean) => void;
   setIsAddWarehouseProductModalOpen: (open: boolean) => void;
+  setIsQuickAddProductModalOpen?: (open: boolean) => void;
   setIsStockAllocateModalOpen: (open: boolean) => void;
   setStockAllocation: (allocation: any) => void;
   setEditingProduct: (product: any) => void;
@@ -33,6 +34,7 @@ export const WarehouseTab: React.FC<WarehouseTabProps> = ({
   setSelectedBranchFilter,
   setIsBatchAllocationModalOpen,
   setIsAddWarehouseProductModalOpen,
+  setIsQuickAddProductModalOpen,
   setIsStockAllocateModalOpen,
   setStockAllocation,
   setEditingProduct,
@@ -108,22 +110,34 @@ export const WarehouseTab: React.FC<WarehouseTabProps> = ({
     <div>
       <DashboardHeader
         title="Warehouse Management"
-        subtitle="Central stock hub — add products here first, then allocate to branches"
+        subtitle="Quick Add for speed, Full setup for catalog details — then allocate to branches"
         actionButton={{
-          label: 'Add Product to Warehouse',
-          onClick: () => setIsAddWarehouseProductModalOpen(true),
-          icon: '📦',
+          label: 'Quick Add',
+          onClick: () =>
+            setIsQuickAddProductModalOpen
+              ? setIsQuickAddProductModalOpen(true)
+              : setIsAddWarehouseProductModalOpen(true),
+          icon: '⚡',
         }}
         actionTourId="admin-warehouse-add"
         secondaryAction={
-          <Button
-            variant="secondary"
-            size="sm"
-            data-tour="admin-allocate"
-            onClick={() => setIsBatchAllocationModalOpen(true)}
-          >
-            Batch Allocate
-          </Button>
+          <div className="flex items-center gap-2 flex-wrap">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsAddWarehouseProductModalOpen(true)}
+            >
+              Full setup
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              data-tour="admin-allocate"
+              onClick={() => setIsBatchAllocationModalOpen(true)}
+            >
+              Batch Allocate
+            </Button>
+          </div>
         }
       />
       
@@ -477,14 +491,22 @@ export const WarehouseTab: React.FC<WarehouseTabProps> = ({
               <p className="text-muted-foreground mb-6">
                 All products must be added to warehouse before they can be allocated to branches
               </p>
-              <div className="flex items-center justify-center space-x-4">
+              <div className="flex flex-wrap items-center justify-center gap-3">
                 <Button
                   variant="primary"
-                  onClick={() => setIsAddWarehouseProductModalOpen(true)}
-                  className="flex items-center"
+                  onClick={() =>
+                    setIsQuickAddProductModalOpen
+                      ? setIsQuickAddProductModalOpen(true)
+                      : setIsAddWarehouseProductModalOpen(true)
+                  }
                 >
-                  <span className="text-xl mr-2">+</span>
-                  Add First Product to Warehouse
+                  Quick Add
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => setIsAddWarehouseProductModalOpen(true)}
+                >
+                  Full setup
                 </Button>
                 {onRefresh && (
                   <Button

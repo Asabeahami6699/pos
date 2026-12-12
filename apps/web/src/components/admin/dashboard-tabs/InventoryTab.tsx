@@ -4,7 +4,20 @@ import { ProductCard } from '../ProductCard';
 import { Select } from '../../Select';
 import { Button } from '../../Button';
 import { Input } from '../../Input';
-import { Search, AlertTriangle, Package, Store, Warehouse, X, MinusCircle } from 'lucide-react';
+import {
+  Search,
+  AlertTriangle,
+  Package,
+  Store,
+  Warehouse,
+  X,
+  MinusCircle,
+  Plus,
+  RefreshCw,
+  ExternalLink,
+  Zap,
+  Layers,
+} from 'lucide-react';
 import { toast } from 'sonner';
 
 interface InventoryTabProps {
@@ -33,6 +46,7 @@ interface InventoryTabProps {
   onOpenOnlineOrders?: () => void;
   inventoryModel?: 'warehouse' | 'branch_only';
   setIsAddBranchStockModalOpen?: (open: boolean) => void;
+  setIsQuickAddProductModalOpen?: (open: boolean) => void;
 }
 
 export const InventoryTab: React.FC<InventoryTabProps> = ({
@@ -60,6 +74,7 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
   onOpenOnlineOrders,
   inventoryModel = 'warehouse',
   setIsAddBranchStockModalOpen,
+  setIsQuickAddProductModalOpen,
 }) => {
   const isBranchOnly = inventoryModel === 'branch_only';
   const [searchQuery, setSearchQuery] = useState('');
@@ -312,248 +327,269 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
   return (
     <>
       <div className="flex flex-col h-full overflow-hidden">
-        {/* HEADER - Not scrollable */}
-        <div className="flex-shrink-0 bg-card border-b border-border pb-4">
-          {companyId && onOpenOnlineOrders && (
-            <div className="mb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-lg border border-primary/20 bg-primary/5 px-3 py-2">
-              <p className="text-xs text-muted-foreground">
-                {isBranchOnly ? (
-                  <>
-                    Branch stock powers your{' '}
-                    <a
-                      href={`/store/${companyId}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-primary font-medium hover:underline"
-                    >
-                      marketplace store
-                    </a>
-                    . Add stock directly to branches — no warehouse.
-                  </>
-                ) : (
-                  <>
-                    Warehouse stock powers your{' '}
-                    <a
-                      href={`/store/${companyId}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-primary font-medium hover:underline"
-                    >
-                      marketplace store
-                    </a>
-                    . Customer orders appear under Online Orders.
-                  </>
-                )}
-              </p>
-              <div className="flex gap-2 shrink-0">
-                {isBranchOnly && setIsAddBranchStockModalOpen && (
+        <div className="flex-shrink-0 px-1 pb-1">
+          <DashboardHeader
+            title="Inventory"
+            subtitle={
+              isBranchOnly
+                ? 'Quick Add for speed, or Full setup when you need photos and online details.'
+                : 'Quick Add stocks fast. Full setup for rich cataloging. Allocate moves warehouse → branch.'
+            }
+            actionTourId="admin-branch-stock"
+            actionButton={
+              setIsQuickAddProductModalOpen
+                ? {
+                    label: 'Quick Add',
+                    onClick: () => setIsQuickAddProductModalOpen(true),
+                    icon: <Zap className="w-4 h-4" />,
+                  }
+                : setIsAddBranchStockModalOpen
+                  ? {
+                      label: 'Add stock to branch',
+                      onClick: () => setIsAddBranchStockModalOpen(true),
+                      icon: <Plus className="w-4 h-4" />,
+                    }
+                  : undefined
+            }
+            secondaryAction={
+              <div className="flex items-center gap-2 flex-wrap">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    if (isBranchOnly) setIsAddBranchStockModalOpen?.(true);
+                    else setIsAddWarehouseProductModalOpen(true);
+                  }}
+                  title={
+                    isBranchOnly
+                      ? 'Add with editable product details to a branch'
+                      : 'Add with photos, category, online listing, and full pricing'
+                  }
+                >
+                  <Layers className="w-3.5 h-3.5 mr-1.5" />
+                  Full setup
+                </Button>
+                {!isBranchOnly && (
                   <Button
-                    variant="primary"
+                    variant="outline"
                     size="sm"
-                    data-tour="admin-branch-stock"
-                    onClick={() => setIsAddBranchStockModalOpen(true)}
+                    onClick={handleEmptyStateAllocate}
+                    disabled={selectedBranchFilter === 'all' || branches.length === 0}
+                    title={
+                      selectedBranchFilter === 'all'
+                        ? 'Select a branch first to allocate'
+                        : 'Allocate from warehouse'
+                    }
                   >
-                    + Add stock to branch
+                    Allocate
                   </Button>
                 )}
-                <Button variant="secondary" size="sm" onClick={onOpenOnlineOrders}>
-                  Manage orders
-                </Button>
-              </div>
-            </div>
-          )}
-          <DashboardHeader 
-            title="Branch Inventory" 
-            subtitle={
-              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 mt-2">
-                <span className="text-sm text-muted-foreground">
-                  {selectedBranch 
-                    ? `Products allocated to ${selectedBranch.name} branch` 
-                    : "View products assigned to branches"
-                  }
-                </span>
-                
-                {/* Filter Controls */}
-                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 w-full sm:w-auto">
-                  {/* Branch Filter */}
-                  <div className="flex items-center gap-2 w-full sm:w-auto">
-                    <span className="text-sm font-medium text-foreground whitespace-nowrap">Branch:</span>
-                    <Select
-                      value={selectedBranchFilter}
-                      onChange={(value) => setSelectedBranchFilter(value)}
-                      options={[
-                        { value: 'all', label: 'All Branches' },
-                        ...branches.map(branch => ({
-                          value: branch.id,
-                          label: `${branch.name} (${getSalesTypeLabel(branch.sales_type)})`
-                        }))
-                      ]}
-                      className="w-full sm:w-64"
-                    />
-                  </div>
-
-                  {/* Search Input */}
-                  <div className="relative w-full sm:w-80">
-                    <Input
-                      type="text"
-                      placeholder="Search by name, SKU..."
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      className="pl-10 pr-4 py-2 w-full"
-                    />
-                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  </div>
-                  
-                  {/* Refresh Button */}
-                  {onRefresh && (
-                    <Button
-                      variant="secondary"
-                      onClick={onRefresh}
-                      disabled={refreshing}
-                      className="whitespace-nowrap"
-                    >
-                      {refreshing ? (
-                        <>
-                          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-indigo-500 mr-2"></div>
-                          Refreshing...
-                        </>
-                      ) : (
-                        <>
-                          <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                          </svg>
-                          Refresh
-                        </>
-                      )}
-                    </Button>
-                  )}
-                </div>
+                {setIsAddBranchStockModalOpen && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setIsAddBranchStockModalOpen(true)}
+                  >
+                    <Store className="w-3.5 h-3.5 mr-1.5" />
+                    Branch stock
+                  </Button>
+                )}
+                {onRefresh && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={onRefresh}
+                    disabled={refreshing}
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${refreshing ? 'animate-spin' : ''}`} />
+                    Refresh
+                  </Button>
+                )}
               </div>
             }
           />
-          
-          {/* Results Count */}
-          {searchQuery && (
-            <div className="mt-4 px-2">
-              <p className="text-sm text-muted-foreground">
-                Found {filteredProducts.length} product{filteredProducts.length !== 1 ? 's' : ''} 
-                {selectedBranch && ` in ${selectedBranch.name}`} matching "{searchQuery}"
+
+          {companyId && (
+            <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-border/70 bg-secondary/30 px-3.5 py-2.5">
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                {isBranchOnly
+                  ? 'Branch stock feeds POS sales and your marketplace store.'
+                  : 'Warehouse holds central stock; branch inventory is what cashiers sell.'}
+                {onOpenOnlineOrders && ' Online customer orders are managed separately.'}
               </p>
+              <div className="flex gap-2 shrink-0">
+                <a
+                  href={`/store/${companyId}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline"
+                >
+                  Open store
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+                {onOpenOnlineOrders && (
+                  <Button variant="secondary" size="sm" onClick={onOpenOnlineOrders}>
+                    Orders
+                  </Button>
+                )}
+              </div>
             </div>
           )}
 
-          {/* Summary Stats */}
-          {!loading && filteredProducts.length > 0 && (
-            <div className={`mt-4 grid gap-4 px-2 ${isBranchOnly ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-2 sm:grid-cols-4'}`}>
-              <div className="bg-blue-500/10 border border-blue-500/20 rounded-lg p-3">
-                <div className="flex items-center gap-2">
-                  <Package className="h-4 w-4 text-blue-600" />
-                  <p className="text-xs text-blue-600 font-medium">Total Products</p>
+          <div className="flex flex-col lg:flex-row gap-3 mb-4">
+            <div className="relative flex-1 min-w-0">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+              <Input
+                type="text"
+                placeholder="Search name, SKU, or ID…"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-10 w-full rounded-xl"
+              />
+            </div>
+            <Select
+              value={selectedBranchFilter}
+              onChange={(value) => setSelectedBranchFilter(value)}
+              options={[
+                { value: 'all', label: 'All branches' },
+                ...branches.map((branch) => ({
+                  value: branch.id,
+                  label: `${branch.name} (${getSalesTypeLabel(branch.sales_type)})`,
+                })),
+              ]}
+              className="w-full lg:w-72"
+            />
+          </div>
+
+          {searchQuery && (
+            <p className="mb-3 text-xs text-muted-foreground">
+              {filteredProducts.length} result{filteredProducts.length !== 1 ? 's' : ''}
+              {selectedBranch ? ` in ${selectedBranch.name}` : ''} for “{searchQuery}”
+            </p>
+          )}
+
+          {!loading && (
+            <div
+              className={`mb-1 grid gap-3 ${
+                isBranchOnly ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-2 sm:grid-cols-4'
+              }`}
+            >
+              <div className="rounded-xl border border-border/70 bg-card p-3.5">
+                <div className="flex items-center gap-2 mb-1">
+                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-sky-500/10">
+                    <Package className="h-3.5 w-3.5 text-sky-700" />
+                  </span>
+                  <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                    Products
+                  </p>
                 </div>
-                <p className="text-2xl font-bold text-blue-900">{stats.totalProducts}</p>
+                <p className="text-2xl font-semibold tracking-tight text-foreground">
+                  {stats.totalProducts}
+                </p>
               </div>
-              
-              <div className="bg-purple-500/10 border border-purple-500/20 rounded-lg p-3">
-                <div className="flex items-center gap-2">
-                  <Store className="h-4 w-4 text-purple-600" />
-                  <p className="text-xs text-purple-600 font-medium">Branch Stock</p>
+              <div className="rounded-xl border border-border/70 bg-card p-3.5">
+                <div className="flex items-center gap-2 mb-1">
+                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500/10">
+                    <Store className="h-3.5 w-3.5 text-emerald-700" />
+                  </span>
+                  <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                    Branch units
+                  </p>
                 </div>
-                <p className="text-2xl font-bold text-purple-900">{stats.totalStock} units</p>
+                <p className="text-2xl font-semibold tracking-tight text-foreground">
+                  {stats.totalStock.toLocaleString()}
+                </p>
               </div>
-              
               {!isBranchOnly && (
-                <div className="bg-orange-500/10 border border-orange-500/20 rounded-lg p-3">
-                  <div className="flex items-center gap-2">
-                    <Warehouse className="h-4 w-4 text-orange-600" />
-                    <p className="text-xs text-orange-600 font-medium">Warehouse Stock</p>
+                <div className="rounded-xl border border-border/70 bg-card p-3.5">
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-amber-500/10">
+                      <Warehouse className="h-3.5 w-3.5 text-amber-700" />
+                    </span>
+                    <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                      Warehouse
+                    </p>
                   </div>
-                  <p className="text-2xl font-bold text-orange-900">{stats.warehouseStock} units</p>
+                  <p className="text-2xl font-semibold tracking-tight text-foreground">
+                    {stats.warehouseStock.toLocaleString()}
+                  </p>
                 </div>
               )}
-              <div className="bg-red-500/10 border border-red-500/20 rounded-lg p-3">
-                <div className="flex items-center gap-2">
-                  <AlertTriangle className="h-4 w-4 text-red-600" />
-                  <p className="text-xs text-red-600 font-medium">Low Stock Items</p>
+              <div className="rounded-xl border border-border/70 bg-card p-3.5">
+                <div className="flex items-center gap-2 mb-1">
+                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-rose-500/10">
+                    <AlertTriangle className="h-3.5 w-3.5 text-rose-700" />
+                  </span>
+                  <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                    Low stock
+                  </p>
                 </div>
-                <p className="text-2xl font-bold text-red-900">{stats.lowStockCount}</p>
+                <p className="text-2xl font-semibold tracking-tight text-foreground">
+                  {stats.lowStockCount}
+                </p>
               </div>
             </div>
           )}
         </div>
-        
-        {/* SCROLLABLE CONTENT AREA */}
-        <div className="flex-1 overflow-y-auto px-6 py-6">
+
+        <div className="flex-1 overflow-y-auto pt-4 pb-6">
           {loading ? (
-            <div className="flex justify-center items-center py-12">
-              <div className="text-center">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-500 mx-auto mb-4"></div>
-                <p className="text-muted-foreground font-medium">Loading inventory...</p>
+            <div className="flex justify-center items-center py-16">
+              <div className="text-center space-y-3">
+                <RefreshCw className="h-8 w-8 text-muted-foreground animate-spin mx-auto" />
+                <p className="text-sm text-muted-foreground">Loading inventory…</p>
               </div>
             </div>
           ) : filteredProducts.length === 0 ? (
-            // Empty State
-            <div className="col-span-full flex items-center justify-center py-12">
-              <div className="text-center max-w-md">
-                <div className="text-6xl mb-4">
-                  {searchQuery ? '🔍' : selectedBranchFilter === 'all' ? '📦' : '🏪'}
-                </div>
-                <h3 className="text-xl font-bold text-foreground mb-2">
-                  {searchQuery 
-                    ? 'No products found'
-                    : selectedBranchFilter === 'all' 
-                      ? 'No products assigned to branches yet' 
-                      : `No products in ${selectedBranch?.name}`
-                  }
-                </h3>
-                <p className="text-muted-foreground mb-6">
-                  {searchQuery 
-                    ? `No products match "${searchQuery}"${selectedBranch ? ` in ${selectedBranch.name}` : ''}`
-                    : selectedBranchFilter === 'all' 
-                      ? (isBranchOnly
-                          ? 'Add products and stock to your branches to get started'
-                          : 'Products need to be allocated from warehouse to branches first')
-                      : (isBranchOnly
-                          ? `Add stock to ${selectedBranch?.name} for products to appear here`
-                          : `This branch doesn't have any products allocated yet`)
-                  }
-                </p>
-                <div className="flex flex-col sm:flex-row justify-center gap-3">
+            <div className="flex items-center justify-center py-14 px-4">
+              <div className="w-full max-w-md rounded-2xl border border-dashed border-border bg-secondary/20 px-6 py-10 text-center">
+                <span className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
                   {searchQuery ? (
-                    <Button
-                      variant="secondary"
-                      onClick={() => setSearchQuery('')}
-                    >
-                      Clear Search
+                    <Search className="h-5 w-5" />
+                  ) : (
+                    <Package className="h-5 w-5" />
+                  )}
+                </span>
+                <h3 className="text-lg font-semibold text-foreground mb-1.5">
+                  {searchQuery
+                    ? 'No products found'
+                    : selectedBranchFilter === 'all'
+                      ? 'No branch stock yet'
+                      : `Nothing in ${selectedBranch?.name}`}
+                </h3>
+                <p className="text-sm text-muted-foreground mb-6">
+                  {searchQuery
+                    ? `Nothing matches “${searchQuery}”${selectedBranch ? ` in ${selectedBranch.name}` : ''}.`
+                    : isBranchOnly
+                      ? 'Create a product and put stock on a branch to start selling.'
+                      : 'Add stock straight to a branch, or allocate from the warehouse.'}
+                </p>
+                <div className="flex flex-col sm:flex-row justify-center gap-2.5">
+                  {searchQuery ? (
+                    <Button variant="secondary" onClick={() => setSearchQuery('')}>
+                      Clear search
                     </Button>
-                  ) : isBranchOnly ? (
-                    <>
-                      <Button
-                        variant="primary"
-                        onClick={() => setIsAddBranchStockModalOpen?.(true)}
-                        disabled={branches.length === 0}
-                      >
-                        + Add stock to branch
-                      </Button>
-                      {selectedBranchFilter === 'all' && (
-                        <p className="text-xs text-muted-foreground sm:col-span-2">
-                          Tip: select a specific branch in the filter to manage stock per location.
-                        </p>
-                      )}
-                    </>
                   ) : (
                     <>
                       <Button
                         variant="primary"
-                        onClick={() => setIsAddWarehouseProductModalOpen(true)}
+                        data-tour="admin-branch-stock"
+                        onClick={() => setIsQuickAddProductModalOpen?.(true)}
+                        disabled={isBranchOnly && branches.length === 0}
                       >
-                        + Add Product to Warehouse
+                        <Zap className="w-4 h-4 mr-1.5" />
+                        Quick Add
                       </Button>
                       <Button
-                        variant="secondary"
-                        onClick={handleEmptyStateAllocate}
-                        disabled={selectedBranchFilter === 'all'}
+                        variant="outline"
+                        onClick={() => {
+                          if (isBranchOnly) setIsAddBranchStockModalOpen?.(true);
+                          else setIsAddWarehouseProductModalOpen(true);
+                        }}
                       >
-                        📤 Allocate to Branch
+                        <Layers className="w-3.5 h-3.5 mr-1.5" />
+                        Full setup
                       </Button>
                     </>
                   )}
@@ -561,41 +597,41 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
               </div>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-              {filteredProducts.map(product => {
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">
+              {filteredProducts.map((product) => {
                 const stock = getProductStock(product.id);
-                const warehouseItem = warehouseInventory.find(w => w.product_id === product.id);
+                const warehouseItem = warehouseInventory.find((w) => w.product_id === product.id);
                 const warehouseStock = warehouseItem?.quantity || 0;
-                
-                // Get branch-specific data
+
                 let branchRetailStock = 0;
                 let branchWholesaleStock = 0;
                 let branchTotalStock = 0;
                 let isLowStock = false;
-                let lowStockItem = null;
-                
+
                 if (selectedBranchFilter !== 'all') {
-                  // For specific branch
-                  lowStockItem = branchInventory.find(
-                    item => item.branch_id === selectedBranchFilter && item.product_id === product.id
+                  const lowStockItem = branchInventory.find(
+                    (item) =>
+                      item.branch_id === selectedBranchFilter && item.product_id === product.id,
                   );
-                  
+
                   if (lowStockItem) {
                     branchRetailStock = lowStockItem.retail_quantity || 0;
                     branchWholesaleStock = lowStockItem.wholesale_quantity || 0;
                     branchTotalStock = branchRetailStock + branchWholesaleStock;
-                    isLowStock = lowStockItem.low_stock || (branchTotalStock <= product.low_stock_threshold);
+                    isLowStock =
+                      lowStockItem.low_stock ||
+                      branchTotalStock <= product.low_stock_threshold;
                   }
                 } else {
-                  // For all branches
                   branchTotalStock = stock.total;
-                  
-                  // Check if any branch has this product marked as low stock
-                  const branchItems = branchInventory.filter(item => item.product_id === product.id);
-                  isLowStock = branchItems.some(item => item.low_stock === true) || 
-                               branchTotalStock <= product.low_stock_threshold;
+                  const branchItems = branchInventory.filter(
+                    (item) => item.product_id === product.id,
+                  );
+                  isLowStock =
+                    branchItems.some((item) => item.low_stock === true) ||
+                    branchTotalStock <= product.low_stock_threshold;
                 }
-                
+
                 return (
                   <div key={product.id} id={`product-${product.id}`} className="h-full">
                     <ProductCard
@@ -606,29 +642,35 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
                         price: product.price,
                         wholesale_price: product.wholesale_price,
                         low_stock_threshold: product.low_stock_threshold,
-                        retail_stock: selectedBranchFilter !== 'all' ? branchRetailStock : stock.retail,
-                        wholesale_stock: selectedBranchFilter !== 'all' ? branchWholesaleStock : stock.wholesale,
-                        total_stock: selectedBranchFilter !== 'all' 
-                          ? branchTotalStock 
-                          : stock.total,
+                        retail_stock:
+                          selectedBranchFilter !== 'all' ? branchRetailStock : stock.retail,
+                        wholesale_stock:
+                          selectedBranchFilter !== 'all' ? branchWholesaleStock : stock.wholesale,
+                        total_stock:
+                          selectedBranchFilter !== 'all' ? branchTotalStock : stock.total,
                         warehouse_stock: warehouseStock,
-                        branch_retail_stock: selectedBranchFilter !== 'all' ? branchRetailStock : undefined,
-                        branch_wholesale_stock: selectedBranchFilter !== 'all' ? branchWholesaleStock : undefined,
-                        is_low_stock: isLowStock
+                        branch_retail_stock:
+                          selectedBranchFilter !== 'all' ? branchRetailStock : undefined,
+                        branch_wholesale_stock:
+                          selectedBranchFilter !== 'all' ? branchWholesaleStock : undefined,
+                        is_low_stock: isLowStock,
                       }}
                       onDelete={() => handleDeleteProduct(product.id)}
                       onEdit={() => {
                         setEditingProduct(product);
                         setIsEditProductModalOpen(true);
                       }}
-                      onAllocate={!isBranchOnly ? () => handleAllocateClick(product, warehouseStock) : undefined}
-                      // ✅ ADD ON REMOVE FUNCTION
-                      onRemove={() => openRemoveStockModal(
-                        selectedBranchFilter,
-                        product.id,
-                        product.name
-                      )}
-                      showBranch={selectedBranchFilter !== 'all' ? selectedBranch?.name : undefined}
+                      onAllocate={
+                        !isBranchOnly
+                          ? () => handleAllocateClick(product, warehouseStock)
+                          : undefined
+                      }
+                      onRemove={() =>
+                        openRemoveStockModal(selectedBranchFilter, product.id, product.name)
+                      }
+                      showBranch={
+                        selectedBranchFilter !== 'all' ? selectedBranch?.name : undefined
+                      }
                       showWarehouse={!isBranchOnly}
                       isAssigned={true}
                     />

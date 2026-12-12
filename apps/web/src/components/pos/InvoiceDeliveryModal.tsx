@@ -284,7 +284,7 @@ export const InvoiceDeliveryModal: React.FC<InvoiceDeliveryModalProps> = ({
       }
 
       toast.success('Delivery Completed', {
-        description: `${totalDelivered} items delivered ($${totalAmount.toFixed(2)})`
+        description: `${totalDelivered} items delivered (₵${totalAmount.toFixed(2)})`
       });
 
       onSuccess?.();
@@ -354,7 +354,7 @@ export const InvoiceDeliveryModal: React.FC<InvoiceDeliveryModalProps> = ({
             
             <div className="text-right">
               <div className="text-3xl font-bold text-blue-900 mb-1">
-                ${totalAmount.toFixed(2)}
+                ₵{totalAmount.toFixed(2)}
               </div>
               <div className="text-sm text-blue-700">Total Value</div>
             </div>
@@ -396,7 +396,7 @@ export const InvoiceDeliveryModal: React.FC<InvoiceDeliveryModalProps> = ({
                           </code>
                           <span className="text-sm text-muted-foreground flex items-center gap-1">
                             <DollarSign className="w-4 h-4" />
-                            Price: ${(item.unit_price || item.product_price).toFixed(2)}
+                            Price: ₵{(item.unit_price || item.product_price).toFixed(2)}
                           </span>
                         </div>
                       </div>
@@ -408,7 +408,7 @@ export const InvoiceDeliveryModal: React.FC<InvoiceDeliveryModalProps> = ({
                       Requested: <span className="font-bold">{item.requested}</span>
                     </div>
                     <div className="text-xs text-muted-foreground">
-                      ${((item.unit_price || item.product_price) * item.requested).toFixed(2)}
+                      ₵{((item.unit_price || item.product_price) * item.requested).toFixed(2)}
                     </div>
                   </div>
                 </div>
@@ -438,7 +438,7 @@ export const InvoiceDeliveryModal: React.FC<InvoiceDeliveryModalProps> = ({
                   <div>
                     <div className="text-sm font-medium text-foreground mb-1">Item Value</div>
                     <div className="p-3 bg-emerald-500/10 border border-emerald-500/20 rounded-lg text-xl font-semibold text-green-800">
-                      ${(item.total_price || 0).toFixed(2)}
+                      ₵{(item.total_price || 0).toFixed(2)}
                     </div>
                   </div>
                   
@@ -482,7 +482,7 @@ export const InvoiceDeliveryModal: React.FC<InvoiceDeliveryModalProps> = ({
           
           <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 text-center shadow-sm">
             <div className="text-2xl font-bold text-emerald-800 mb-1">
-              ${totalAmount.toFixed(2)}
+              ₵{totalAmount.toFixed(2)}
             </div>
             <div className="text-sm text-emerald-700">Total Value</div>
           </div>

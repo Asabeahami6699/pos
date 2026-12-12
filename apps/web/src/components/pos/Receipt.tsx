@@ -33,6 +33,8 @@ interface ReceiptProps {
   };
   subtotal?: number;
   tax?: number;
+  /** Used only when `tax` is not passed. Default 0 (no surprise VAT). */
+  taxRatePercent?: number;
   onPrint?: () => void;
   onSave?: () => void;
 }
@@ -46,6 +48,7 @@ export const Receipt: React.FC<ReceiptProps> = ({
   salesperson,
   subtotal: propSubtotal,
   tax: propTax,
+  taxRatePercent = 0,
   onPrint,
   onSave
 }) => {
@@ -56,7 +59,10 @@ export const Receipt: React.FC<ReceiptProps> = ({
   // Calculate totals if not provided
   const subtotal = propSubtotal || sale.reduce((sum, item) => 
     sum + (item.unitPrice * item.quantity * (1 - item.discount / 100)), 0);
-  const tax = propTax || (subtotal * 0.16);
+  const tax =
+    propTax != null
+      ? propTax
+      : subtotal * (Math.max(0, Number(taxRatePercent) || 0) / 100);
   const calculatedTotal = subtotal + tax;
   const finalTotal = total || calculatedTotal;
 
@@ -314,8 +320,8 @@ export const Receipt: React.FC<ReceiptProps> = ({
                   ${item.discount > 0 ? `<span class="discount-badge">${item.discount}% off</span>` : ''}
                 </div>
                 <div>${item.quantity}</div>
-                <div>$${item.unitPrice.toFixed(2)}</div>
-                <div><strong>$${itemTotal.toFixed(2)}</strong></div>
+                <div>₵${item.unitPrice.toFixed(2)}</div>
+                <div><strong>₵${itemTotal.toFixed(2)}</strong></div>
               </div>
             `;
           }).join('')}
@@ -324,27 +330,27 @@ export const Receipt: React.FC<ReceiptProps> = ({
         <div class="print-totals">
           <div class="total-row">
             <span>Subtotal:</span>
-            <span>$${subtotal.toFixed(2)}</span>
+            <span>₵${subtotal.toFixed(2)}</span>
           </div>
           
           ${sale.some(item => item.discount > 0) ? `
             <div style="margin: 5px 0; padding: 5px; background: #fff8e1; border-radius: 4px;">
               <strong>Discounts:</strong><br>
               ${sale.filter(item => item.discount > 0).map(item => `
-                ${item.product.name}: -$${(item.unitPrice * item.quantity * (item.discount / 100)).toFixed(2)}
+                ${item.product.name}: -₵${(item.unitPrice * item.quantity * (item.discount / 100)).toFixed(2)}
               `).join('<br>')}
             </div>
           ` : ''}
           
           <div class="total-row">
-            <span>Tax (16%):</span>
-            <span>$${tax.toFixed(2)}</span>
+            <span>Tax${taxRatePercent ? ' (' + taxRatePercent + '%)' : ''}:</span>
+            <span>₵${tax.toFixed(2)}</span>
           </div>
           
           <div class="total-row grand-total">
             <span>TOTAL AMOUNT:</span>
             <span style="color: ${isWholesale ? '#1565c0' : '#000'};">
-              $${finalTotal.toFixed(2)}
+              ₵${finalTotal.toFixed(2)}
             </span>
           </div>
           
@@ -565,7 +571,7 @@ export const Receipt: React.FC<ReceiptProps> = ({
                           Wholesale Price
                         </span>
                         <span className="text-xs text-gray-400 line-through ml-2">
-                          ${item.product.price.toFixed(2)}
+                          ₵{item.product.price.toFixed(2)}
                         </span>
                       </div>
                     )}
@@ -577,16 +583,16 @@ export const Receipt: React.FC<ReceiptProps> = ({
                   </div>
                   <div className="col-span-2 text-center text-sm font-medium">{item.quantity}</div>
                   <div className="col-span-3 text-right">
-                    <div className="text-sm font-medium">${item.unitPrice.toFixed(2)}</div>
+                    <div className="text-sm font-medium">₵{item.unitPrice.toFixed(2)}</div>
                     {!isWholesale && hasWholesalePrice && (
-                      <div className="text-xs text-blue-600">Wholesale: ${item.product.wholesale_price?.toFixed(2)}</div>
+                      <div className="text-xs text-blue-600">Wholesale: ₵{item.product.wholesale_price?.toFixed(2)}</div>
                     )}
                   </div>
                   <div className="col-span-2 text-right">
-                    <div className="text-sm font-bold">${itemTotal.toFixed(2)}</div>
+                    <div className="text-sm font-bold">₵{itemTotal.toFixed(2)}</div>
                     {item.discount > 0 && (
                       <div className="text-xs text-gray-500">
-                        Save: ${(item.unitPrice * item.quantity * (item.discount / 100)).toFixed(2)}
+                        Save: ₵{(item.unitPrice * item.quantity * (item.discount / 100)).toFixed(2)}
                       </div>
                     )}
                   </div>
@@ -607,7 +613,7 @@ export const Receipt: React.FC<ReceiptProps> = ({
                     <div key={index} className="flex justify-between text-sm">
                       <span className="text-gray-700">{item.product.name}:</span>
                       <span className="text-green-600 font-medium">
-                        -${(item.unitPrice * item.quantity * (item.discount / 100)).toFixed(2)}
+                        -₵{(item.unitPrice * item.quantity * (item.discount / 100)).toFixed(2)}
                       </span>
                     </div>
                   ))}
@@ -618,7 +624,7 @@ export const Receipt: React.FC<ReceiptProps> = ({
             <div className="space-y-2">
               <div className="flex justify-between text-sm">
                 <span className="text-gray-600">Subtotal:</span>
-                <span className="font-medium">${subtotal.toFixed(2)}</span>
+                <span className="font-medium">₵{subtotal.toFixed(2)}</span>
               </div>
               
               {/* Sales Type Note */}
@@ -633,8 +639,8 @@ export const Receipt: React.FC<ReceiptProps> = ({
               </div>
               
               <div className="flex justify-between text-sm">
-                <span className="text-gray-600">Tax (16%):</span>
-                <span className="font-medium">${tax.toFixed(2)}</span>
+                <span className="text-gray-600">Tax{taxRatePercent ? ` (${taxRatePercent}%)` : ''}:</span>
+                <span className="font-medium">₵{tax.toFixed(2)}</span>
               </div>
               
               <div className={`flex justify-between text-lg font-bold border-t pt-3 mt-2 ${
@@ -642,7 +648,7 @@ export const Receipt: React.FC<ReceiptProps> = ({
               }`}>
                 <span>TOTAL AMOUNT:</span>
                 <span className={isWholesale ? 'text-blue-700' : 'text-gray-900'}>
-                  ${finalTotal.toFixed(2)}
+                  ₵{finalTotal.toFixed(2)}
                 </span>
               </div>
               

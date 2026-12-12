@@ -295,7 +295,7 @@ export const RestockInvoiceModal: React.FC<RestockInvoiceModalProps> = ({
                             </div>
                           </td>
                           <td className="px-4 py-3 font-semibold text-foreground">
-                            ${total.toFixed(2)}
+                            ₵{total.toFixed(2)}
                           </td>
                         </tr>
                       );
@@ -334,7 +334,7 @@ export const RestockInvoiceModal: React.FC<RestockInvoiceModalProps> = ({
               </div>
               <div className="text-center">
                 <p className="text-sm text-muted-foreground">Total Amount</p>
-                <p className="text-3xl font-bold text-green-600">${totalAmount.toFixed(2)}</p>
+                <p className="text-3xl font-bold text-green-600">₵{totalAmount.toFixed(2)}</p>
               </div>
             </div>
           </div>

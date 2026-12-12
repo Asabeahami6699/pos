@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { AdjustableSidebar } from '../../components/admin/AdjustableSidebar';
 import { api, type AdminOnlineOrder } from '../../lib/api';
+import { supabase } from '../../lib/supabase';
 
 // Import Tab Components
 import { OverviewTab } from '../../components/admin/dashboard-tabs/OverviewTab';
@@ -45,6 +46,7 @@ import { ProcessRestockModal } from '../../components/admin/ProcessRestockModal'
 import BatchAllocationModal from '../../components/admin/BatchAllocationModal';
 import { AddWarehouseProductModal } from '../../components/admin/AddWarehouseProductModal';
 import { AddBranchStockModal } from '../../components/admin/AddBranchStockModal';
+import { QuickAddProductModal } from '../../components/admin/QuickAddProductModal';
 import { ProductCategoryPicker } from '../../components/admin/ProductCategoryPicker';
 import { ProductMediaField, type MediaPreview, type ExistingMediaItem } from '../../components/admin/ProductMediaField';
 import {
@@ -122,6 +124,7 @@ const CompanyDashboard: React.FC = () => {
   const [isBatchAllocationModalOpen, setIsBatchAllocationModalOpen] = useState(false);
   const [isAddWarehouseProductModalOpen, setIsAddWarehouseProductModalOpen] = useState(false);
   const [isAddBranchStockModalOpen, setIsAddBranchStockModalOpen] = useState(false);
+  const [isQuickAddProductModalOpen, setIsQuickAddProductModalOpen] = useState(false);
 
   // Invoice States
   const [selectedInvoice, setSelectedInvoice] = useState<string | null>(null);
@@ -425,6 +428,18 @@ const CompanyDashboard: React.FC = () => {
         }
       }
 
+      let taxRatePercent = 0;
+      if (companyId) {
+        const { data: companyTax } = await supabase
+          .from('companies')
+          .select('tax_rate_percent')
+          .eq('id', companyId)
+          .maybeSingle();
+        const parsed = Number(companyTax?.tax_rate_percent);
+        if (Number.isFinite(parsed) && parsed >= 0) taxRatePercent = parsed;
+      }
+      const taxAmount = totalAmount * (taxRatePercent / 100);
+
       const invoiceData = {
         invoice_number: invoiceNumber,
         request_id: requestId,
@@ -442,8 +457,8 @@ const CompanyDashboard: React.FC = () => {
           },
         ],
         subtotal: totalAmount,
-        tax: totalAmount * 0.12,
-        total: totalAmount * 1.12,
+        tax: taxAmount,
+        total: totalAmount + taxAmount,
         issue_date: new Date().toISOString(),
         due_date: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
         notes: request.admin_notes || request.notes || '',
@@ -909,6 +924,7 @@ const CompanyDashboard: React.FC = () => {
               setIsAddWarehouseProductModalOpen={setIsAddWarehouseProductModalOpen}
               setIsBatchAllocationModalOpen={setIsBatchAllocationModalOpen}
               setIsAddBranchStockModalOpen={setIsAddBranchStockModalOpen}
+              setIsQuickAddProductModalOpen={setIsQuickAddProductModalOpen}
               setIsStaffModalOpen={setIsStaffModalOpen}
               setIsBranchModalOpen={setIsBranchModalOpen}
               setActiveTab={setActiveTab}
@@ -931,6 +947,7 @@ const CompanyDashboard: React.FC = () => {
               setIsStockAllocateModalOpen={setIsStockAllocateModalOpen}
               setIsAddWarehouseProductModalOpen={setIsAddWarehouseProductModalOpen}
               setIsAddBranchStockModalOpen={setIsAddBranchStockModalOpen}
+              setIsQuickAddProductModalOpen={setIsQuickAddProductModalOpen}
               setStockAllocation={setStockAllocation}
               handleDeleteProduct={handleDeleteProduct}
               setEditingProduct={setEditingProduct}
@@ -983,6 +1000,7 @@ const CompanyDashboard: React.FC = () => {
               setSelectedBranchFilter={setSelectedBranchFilter}
               setIsBatchAllocationModalOpen={setIsBatchAllocationModalOpen}
               setIsAddWarehouseProductModalOpen={setIsAddWarehouseProductModalOpen}
+              setIsQuickAddProductModalOpen={setIsQuickAddProductModalOpen}
               setIsStockAllocateModalOpen={setIsStockAllocateModalOpen}
               setStockAllocation={setStockAllocation}
               setEditingProduct={setEditingProduct}
@@ -1693,7 +1711,72 @@ const CompanyDashboard: React.FC = () => {
         }}
       />
 
-      {/* Add Warehouse Product Modal */}
+      <QuickAddProductModal
+        isOpen={isQuickAddProductModalOpen}
+        onClose={() => setIsQuickAddProductModalOpen(false)}
+        companyId={companyId || ''}
+        inventoryModel={inventoryModel}
+        branches={branches}
+        products={products}
+        defaultBranchId={selectedBranchFilter}
+        onAddBranchStock={addBranchStock}
+        onCreateBranchProduct={async (payload) => {
+          const ok = await createProductAndBranchStock(payload);
+          if (ok) {
+            fetchProducts();
+            fetchStats();
+            fetchBranchInventory();
+          }
+          return ok;
+        }}
+        onOpenFullSetup={() => {
+          if (inventoryModel === 'branch_only') setIsAddBranchStockModalOpen(true);
+          else setIsAddWarehouseProductModalOpen(true);
+        }}
+        onEditProduct={(productId) => {
+          const product = products.find((p) => p.id === productId);
+          if (!product) return;
+          setEditingProduct(product);
+          setIsEditProductModalOpen(true);
+          setIsQuickAddProductModalOpen(false);
+        }}
+        onSuccess={({ productId, name, mode }) => {
+          if (companyId) {
+            fetchWarehouseInventory();
+            fetchBranchInventory();
+            fetchProducts();
+            fetchStats();
+          }
+          if (mode === 'new' && productId) {
+            toast.success('Quick add done', {
+              description: `${name} is stocked. Edit details anytime.`,
+              action: {
+                label: 'Edit details',
+                onClick: () => {
+                  const product = products.find((p) => p.id === productId);
+                  // Refetch may not have updated local `products` yet — open by id after short delay
+                  void (async () => {
+                    const { data } = await supabase
+                      .from('products')
+                      .select('*')
+                      .eq('id', productId)
+                      .maybeSingle();
+                    if (data) {
+                      setEditingProduct(data as Product);
+                      setIsEditProductModalOpen(true);
+                    } else if (product) {
+                      setEditingProduct(product);
+                      setIsEditProductModalOpen(true);
+                    }
+                  })();
+                },
+              },
+            });
+          }
+        }}
+      />
+
+      {/* Full setup — add with edit */}
       <AddWarehouseProductModal
         isOpen={isAddWarehouseProductModalOpen}
         onClose={() => setIsAddWarehouseProductModalOpen(false)}

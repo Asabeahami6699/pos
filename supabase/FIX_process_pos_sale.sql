@@ -1,6 +1,5 @@
--- FIX: Create missing POS sale RPC used by the API
--- Run this in Supabase → SQL Editor if POS checkout fails with:
--- "Could not find the function public.process_pos_sale(...)"
+-- FIX: Fast transactional POS sale RPC (idempotent by sale id)
+-- Run in Supabase → SQL Editor (CREATE OR REPLACE is safe to re-run)
 
 CREATE OR REPLACE FUNCTION public.process_pos_sale(
   p_id UUID,
@@ -29,10 +28,10 @@ DECLARE
   v_product_id UUID;
   v_qty INTEGER;
   v_available INTEGER;
-  v_inv RECORD;
   v_sale JSONB;
   v_branch_company UUID;
 BEGIN
+  -- Fast idempotency check
   SELECT to_jsonb(s) INTO v_existing
   FROM public.sales s
   WHERE s.id = p_id;
@@ -49,6 +48,7 @@ BEGIN
     RAISE EXCEPTION 'Invalid branch for company';
   END IF;
 
+  -- Single pass: lock stock, validate, deduct, and stage sale_items
   FOR v_item IN SELECT * FROM jsonb_array_elements(p_items)
   LOOP
     v_product_id := (v_item->>'product_id')::UUID;
@@ -62,6 +62,22 @@ BEGIN
     IF COALESCE(v_available, 0) < v_qty THEN
       RAISE EXCEPTION 'INSUFFICIENT_STOCK:%:%:%', v_product_id, v_qty, COALESCE(v_available, 0);
     END IF;
+
+    UPDATE public.branch_inventory
+    SET
+      quantity = GREATEST(0, COALESCE(quantity, 0) - v_qty),
+      retail_quantity = CASE
+        WHEN p_sales_type = 'retail' AND retail_quantity IS NOT NULL
+          THEN GREATEST(0, COALESCE(retail_quantity, 0) - v_qty)
+        ELSE retail_quantity
+      END,
+      wholesale_quantity = CASE
+        WHEN p_sales_type = 'wholesale' AND wholesale_quantity IS NOT NULL
+          THEN GREATEST(0, COALESCE(wholesale_quantity, 0) - v_qty)
+        ELSE wholesale_quantity
+      END,
+      last_updated = now()
+    WHERE branch_id = p_branch_id AND product_id = v_product_id;
   END LOOP;
 
   INSERT INTO public.sales (
@@ -72,51 +88,23 @@ BEGIN
     p_id, p_company_id, p_branch_id, p_salesperson_id,
     p_total, p_payment_method, p_payment_received, p_change_given, p_payment_notes,
     p_sales_type, p_customer_name, p_customer_phone, p_created_at
-  );
+  )
+  RETURNING to_jsonb(sales.*) INTO v_sale;
 
-  FOR v_item IN SELECT * FROM jsonb_array_elements(p_items)
-  LOOP
-    v_product_id := (v_item->>'product_id')::UUID;
-    v_qty := (v_item->>'quantity')::INTEGER;
+  -- Bulk insert sale lines from JSON (one statement, no N round trips)
+  INSERT INTO public.sale_items (
+    sale_id, product_id, quantity, price, original_price, wholesale_price, sales_type
+  )
+  SELECT
+    p_id,
+    (elem->>'product_id')::UUID,
+    (elem->>'quantity')::INTEGER,
+    (elem->>'price')::NUMERIC,
+    COALESCE((elem->>'original_price')::NUMERIC, (elem->>'price')::NUMERIC),
+    NULLIF(elem->>'wholesale_price', '')::NUMERIC,
+    p_sales_type
+  FROM jsonb_array_elements(p_items) AS elem;
 
-    INSERT INTO public.sale_items (
-      sale_id, product_id, quantity, price, original_price, wholesale_price, sales_type
-    ) VALUES (
-      p_id,
-      v_product_id,
-      v_qty,
-      (v_item->>'price')::NUMERIC,
-      COALESCE((v_item->>'original_price')::NUMERIC, (v_item->>'price')::NUMERIC),
-      NULLIF(v_item->>'wholesale_price', '')::NUMERIC,
-      p_sales_type
-    );
-
-    SELECT quantity, retail_quantity, wholesale_quantity
-    INTO v_inv
-    FROM public.branch_inventory
-    WHERE branch_id = p_branch_id AND product_id = v_product_id
-    FOR UPDATE;
-
-    IF FOUND THEN
-      UPDATE public.branch_inventory
-      SET
-        quantity = GREATEST(0, COALESCE(quantity, 0) - v_qty),
-        retail_quantity = CASE
-          WHEN p_sales_type = 'retail' AND retail_quantity IS NOT NULL
-            THEN GREATEST(0, COALESCE(retail_quantity, 0) - v_qty)
-          ELSE retail_quantity
-        END,
-        wholesale_quantity = CASE
-          WHEN p_sales_type = 'wholesale' AND wholesale_quantity IS NOT NULL
-            THEN GREATEST(0, COALESCE(wholesale_quantity, 0) - v_qty)
-          ELSE wholesale_quantity
-        END,
-        last_updated = now()
-      WHERE branch_id = p_branch_id AND product_id = v_product_id;
-    END IF;
-  END LOOP;
-
-  SELECT to_jsonb(s) INTO v_sale FROM public.sales s WHERE s.id = p_id;
   RETURN jsonb_build_object('sale', v_sale, 'idempotent', false);
 END;
 $$;

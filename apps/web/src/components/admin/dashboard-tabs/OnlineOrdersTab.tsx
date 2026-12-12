@@ -224,6 +224,26 @@ export const OnlineOrdersTab: React.FC<OnlineOrdersTabProps> = ({ companyId }) =
     }
   };
 
+  const handleRefundOrder = async (order: AdminOnlineOrder) => {
+    if (
+      !window.confirm(
+        `Refund order #${orderNumberFromId(order.id)} (₵${Number(order.total).toFixed(2)})? Stock will be restored.`,
+      )
+    ) {
+      return;
+    }
+    setUpdatingId(order.id);
+    try {
+      await api.refundAdminOnlineOrder(order.id);
+      toast.success('Order refunded');
+      await loadOrders();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Refund failed');
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
   const marketplaceUrl = companyId ? `/store/${companyId}` : '/';
 
   return (
@@ -415,6 +435,7 @@ export const OnlineOrdersTab: React.FC<OnlineOrdersTabProps> = ({ companyId }) =
                   </p>
                   <p className="text-[10px] text-muted-foreground capitalize">
                     {order.payment_method.replace(/_/g, ' ')}
+                    {order.payment_status ? ` · ${order.payment_status}` : ''}
                     {order.fulfillment_type ? ` · ${order.fulfillment_type}` : ''}
                   </p>
                 </div>
@@ -495,7 +516,8 @@ export const OnlineOrdersTab: React.FC<OnlineOrdersTabProps> = ({ companyId }) =
                   </div>
                 )}
 
-                {actions.length > 0 && (
+                {(actions.length > 0 ||
+                  (order.payment_status === 'paid' && order.status !== 'cancelled')) && (
                   <div className="flex flex-wrap gap-2 pt-1 border-t border-border">
                     {actions.map((action) => (
                       <Button
@@ -519,6 +541,19 @@ export const OnlineOrdersTab: React.FC<OnlineOrdersTabProps> = ({ companyId }) =
                         {action.label}
                       </Button>
                     ))}
+                    {order.payment_status === 'paid' && order.status !== 'cancelled' ? (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        loading={isUpdating}
+                        disabled={isUpdating}
+                        onClick={() => handleRefundOrder(order)}
+                        className="text-destructive border-destructive/30 gap-1"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        Refund
+                      </Button>
+                    ) : null}
                   </div>
                 )}
               </div>

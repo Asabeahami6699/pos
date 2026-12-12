@@ -66,7 +66,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
         {/* Total Display */}
         <div className="bg-secondary/60 p-4 rounded-xl text-center">
           <p className="text-sm text-muted-foreground">Total Amount</p>
-          <p className="text-3xl font-bold text-indigo-600">${total.toFixed(2)}</p>
+          <p className="text-3xl font-bold text-indigo-600">₵{total.toFixed(2)}</p>
         </div>
 
         {/* Payment Method */}
@@ -114,7 +114,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
         {paymentMethod === 'cash' && parseFloat(amount) > total && (
           <div className="bg-emerald-500/10 p-3 rounded-lg border border-emerald-500/20 animate-fade-in">
             <p className="text-sm text-green-800 font-medium">
-              Change: <span className="font-bold">${calculateChange().toFixed(2)}</span>
+              Change: <span className="font-bold">₵{calculateChange().toFixed(2)}</span>
             </p>
           </div>
         )}

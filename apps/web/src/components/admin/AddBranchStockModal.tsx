@@ -1,10 +1,13 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Building2, Package, Plus } from 'lucide-react';
 import { Modal } from '../Modal';
 import { Input } from '../Input';
 import { Select } from '../Select';
 import { Button } from '../Button';
 import { toast } from 'sonner';
+import { ProductImage } from '../shop/ProductImage';
+import { fetchProductMedia } from '../../lib/productMediaUpload';
+import { supabase } from '../../lib/supabase';
 import type { Branch, Product } from '../../hooks/useDashboardData';
 
 interface AddBranchStockModalProps {
@@ -45,6 +48,8 @@ export const AddBranchStockModal: React.FC<AddBranchStockModalProps> = ({
   const [quantity, setQuantity] = useState('10');
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
+  const [previewImage, setPreviewImage] = useState<string | null>(null);
+  const [loadingPreview, setLoadingPreview] = useState(false);
 
   const [name, setName] = useState('');
   const [sku, setSku] = useState('');
@@ -64,7 +69,52 @@ export const AddBranchStockModal: React.FC<AddBranchStockModalProps> = ({
     setPrice('');
     setWholesalePrice('');
     setThreshold('5');
+    setPreviewImage(null);
   }, [isOpen, defaultBranchId, branches]);
+
+  const selectedProduct = useMemo(
+    () => products.find((p) => p.id === productId) ?? null,
+    [products, productId],
+  );
+
+  useEffect(() => {
+    if (!productId || mode !== 'existing') {
+      setPreviewImage(null);
+      return;
+    }
+
+    let cancelled = false;
+    const product = products.find((p) => p.id === productId);
+    if (product) {
+      setName(product.name || '');
+      setSku(product.sku || '');
+      setPrice(product.price != null ? String(product.price) : '');
+      setWholesalePrice(
+        product.wholesale_price != null ? String(product.wholesale_price) : '',
+      );
+      setThreshold(
+        product.low_stock_threshold != null
+          ? String(product.low_stock_threshold)
+          : '5',
+      );
+      setPreviewImage(product.image_url ?? null);
+    }
+    setLoadingPreview(true);
+
+    void fetchProductMedia(productId).then((media) => {
+      if (cancelled) return;
+      const firstImage =
+        media.find((m) => m.media_type === 'image')?.url ??
+        product?.image_url ??
+        null;
+      setPreviewImage(firstImage);
+      setLoadingPreview(false);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [productId, mode, products]);
 
   const branchOptions = branches.map((b) => ({
     value: b.id,
@@ -90,21 +140,41 @@ export const AddBranchStockModal: React.FC<AddBranchStockModalProps> = ({
       return;
     }
 
+    if (mode === 'existing' && !productId) {
+      toast.error('Select a product');
+      return;
+    }
+    if (!name.trim() || !sku.trim() || !price.trim()) {
+      if (mode === 'new' || productId) {
+        toast.error('Name, SKU, and retail price are required');
+        return;
+      }
+    }
+
     setSaving(true);
     try {
       let ok = false;
 
       if (mode === 'existing') {
-        if (!productId) {
-          toast.error('Select a product');
-          return;
-        }
+        const { error: updateError } = await supabase
+          .from('products')
+          .update({
+            name: name.trim(),
+            sku: sku.trim(),
+            barcode: sku.trim(),
+            price: parseFloat(price),
+            wholesale_price: wholesalePrice.trim()
+              ? parseFloat(wholesalePrice)
+              : null,
+            low_stock_threshold: parseInt(threshold, 10) || 5,
+          })
+          .eq('id', productId)
+          .eq('company_id', companyId);
+
+        if (updateError) throw updateError;
+
         ok = await onAddExisting(branchId, productId, qty, notes.trim() || undefined);
       } else {
-        if (!name.trim() || !sku.trim() || !price.trim()) {
-          toast.error('Name, SKU, and retail price are required');
-          return;
-        }
         ok = await onCreateProductAndStock({
           branchId,
           name: name.trim(),
@@ -177,7 +247,11 @@ export const AddBranchStockModal: React.FC<AddBranchStockModalProps> = ({
           </button>
           <button
             type="button"
-            onClick={() => setMode('new')}
+            onClick={() => {
+              setMode('new');
+              setProductId('');
+              setPreviewImage(null);
+            }}
             className={`flex-1 rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${
               mode === 'new'
                 ? 'border-primary bg-primary/5 text-foreground'
@@ -189,13 +263,81 @@ export const AddBranchStockModal: React.FC<AddBranchStockModalProps> = ({
         </div>
 
         {mode === 'existing' ? (
-          <Select
-            label="Product"
-            value={productId}
-            onChange={setProductId}
-            options={[{ value: '', label: 'Choose a product…' }, ...productOptions]}
-            required
-          />
+          <div className="space-y-3">
+            <Select
+              label="Product"
+              value={productId}
+              onChange={setProductId}
+              options={[{ value: '', label: 'Choose a product…' }, ...productOptions]}
+              required
+            />
+
+            {selectedProduct && (
+              <div className="space-y-4 rounded-xl border border-border/70 bg-card p-4">
+                <div className="flex gap-3">
+                  <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-secondary">
+                    {loadingPreview && !previewImage ? (
+                      <div className="h-full w-full animate-pulse bg-muted" />
+                    ) : (
+                      <ProductImage
+                        imageUrl={previewImage}
+                        name={selectedProduct.name}
+                        className="h-full w-full object-cover"
+                      />
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-foreground">Edit pulled details</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      Loaded from catalog
+                      {selectedProduct.category ? ` · ${selectedProduct.category}` : ''}.
+                      Change anything below before adding stock.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <Input
+                    label="Product name"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    required
+                  />
+                  <Input
+                    label="SKU"
+                    value={sku}
+                    onChange={(e) => setSku(e.target.value)}
+                    required
+                  />
+                  <Input
+                    label="Retail price (₵)"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={price}
+                    onChange={(e) => setPrice(e.target.value)}
+                    required
+                  />
+                  <Input
+                    label="Wholesale price (₵)"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={wholesalePrice}
+                    onChange={(e) => setWholesalePrice(e.target.value)}
+                  />
+                  <Input
+                    label="Low stock threshold"
+                    type="number"
+                    min="1"
+                    value={threshold}
+                    onChange={(e) => setThreshold(e.target.value)}
+                    className="sm:col-span-2"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Input label="Product name" value={name} onChange={(e) => setName(e.target.value)} required />

@@ -511,8 +511,8 @@ const generatePDF = useCallback(async (invoiceNumber: string): Promise<boolean> 
       (index + 1).toString(),
       (item.product_name || 'Product'),
       item.quantity_requested.toString(),
-      `GHC ${parseFloat(item.unit_price.toString()).toFixed(2)}`,
-      `GHC ${parseFloat(item.total_price.toString()).toFixed(2)}`
+      `₵${parseFloat(item.unit_price.toString()).toFixed(2)}`,
+      `₵${parseFloat(item.total_price.toString()).toFixed(2)}`
     ]);
 
     autoTable(doc, {
@@ -592,7 +592,7 @@ const generatePDF = useCallback(async (invoiceNumber: string): Promise<boolean> 
     doc.setFontSize(10);
     doc.text('Total Amount', margin + colWidth * 2.5, yPos, { align: 'center' });
     doc.setFontSize(14);
-    doc.text(`GHC ${parseFloat(invoice.total_amount.toString()).toFixed(2)}`, margin + colWidth * 2.5, yPos + 8, { align: 'center' });
+    doc.text(`₵${parseFloat(invoice.total_amount.toString()).toFixed(2)}`, margin + colWidth * 2.5, yPos + 8, { align: 'center' });
     
     // Add simple vertical separators
     doc.setDrawColor(150, 150, 150);

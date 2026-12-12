@@ -96,18 +96,18 @@ export const SaleDetailsModal: React.FC<SaleDetailsModalProps> = ({
           <div className="space-y-2">
             <div className="flex justify-between">
               <span>Original Sale Amount:</span>
-              <span className="font-bold">${sale.total.toFixed(2)}</span>
+              <span className="font-bold">₵{sale.total.toFixed(2)}</span>
             </div>
             <div className="flex justify-between">
               <span>Total Refunded:</span>
-              <span className="font-bold text-red-600">-${totalRefunded.toFixed(2)}</span>
+              <span className="font-bold text-red-600">-₵{totalRefunded.toFixed(2)}</span>
             </div>
             <div className="flex justify-between border-t pt-2">
               <span className="font-medium">Net Amount:</span>
               <span className={`font-bold text-lg ${
                 netAmount > 0 ? 'text-green-600' : 'text-red-600'
               }`}>
-                ${netAmount.toFixed(2)}
+                ₵{netAmount.toFixed(2)}
               </span>
             </div>
           </div>
@@ -136,7 +136,7 @@ export const SaleDetailsModal: React.FC<SaleDetailsModalProps> = ({
                     </div>
                     <div className="text-right">
                       <div className="font-bold text-red-600">
-                        -${returnItem.total_refund.toFixed(2)}
+                        -₵{returnItem.total_refund.toFixed(2)}
                       </div>
                       <div className="text-xs text-muted-foreground">
                         {returnItem.return_items?.length || 0} items
@@ -159,8 +159,8 @@ export const SaleDetailsModal: React.FC<SaleDetailsModalProps> = ({
                   <div className="text-sm text-muted-foreground">SKU: {item.products?.sku || 'N/A'}</div>
                 </div>
                 <div className="text-right">
-                  <div>${item.price.toFixed(2)} × {item.quantity}</div>
-                  <div className="font-bold">${(item.price * item.quantity).toFixed(2)}</div>
+                  <div>₵{item.price.toFixed(2)} × {item.quantity}</div>
+                  <div className="font-bold">₵{(item.price * item.quantity).toFixed(2)}</div>
                 </div>
               </div>
             ))}

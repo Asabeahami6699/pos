@@ -52,7 +52,7 @@ export const CartPanel: React.FC<CartPanelProps> = ({
   calculateTotal,
   calculateItemTotal,
   submitting,
-  taxRatePercent = 16,
+  taxRatePercent = 0,
   discountsEnabled = true,
   quickDiscounts = [5, 10, 15],
   onClose,
@@ -235,7 +235,9 @@ export const CartPanel: React.FC<CartPanelProps> = ({
             </span>
           </div>
           <div className="flex justify-between text-sm">
-            <span className="text-muted-foreground">Tax ({taxRatePercent}%)</span>
+            <span className="text-muted-foreground">
+              Tax{taxRatePercent ? ` (${taxRatePercent}%)` : ''}
+            </span>
             <span className="font-medium text-foreground">₵{calculateTax().toFixed(2)}</span>
           </div>
           <div className="border-t border-border pt-2 flex justify-between items-baseline">

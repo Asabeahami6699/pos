@@ -296,6 +296,9 @@ export async function completePaymentIfVerified(
       .from('payment_transactions')
       .update({ status: 'failed', paystack_response: verified, updated_at: new Date().toISOString() })
       .eq('id', tx.id);
+    await db(supabase).rpc('release_checkout_reservations', {
+      p_payment_transaction_id: tx.id,
+    });
     throw new Error('Payment was not successful');
   }
 

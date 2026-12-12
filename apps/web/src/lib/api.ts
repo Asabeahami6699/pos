@@ -183,6 +183,15 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
+  refundAdminOnlineOrder: (orderId: string, reason?: string) =>
+    apiFetch<{ success: boolean; data: AdminOnlineOrder }>(
+      `/api/shop/admin/orders/${orderId}/refund`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ reason: reason || 'Order refund' }),
+      },
+    ),
+
   getAdminReturnRequests: () =>
     apiFetch<{ success: boolean; data: AdminReturnRequest[] }>('/api/shop/admin/returns'),
 

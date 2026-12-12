@@ -50,6 +50,7 @@ interface OverviewTabProps {
   setIsAddWarehouseProductModalOpen: (open: boolean) => void;
   setIsBatchAllocationModalOpen: (open: boolean) => void;
   setIsAddBranchStockModalOpen?: (open: boolean) => void;
+  setIsQuickAddProductModalOpen?: (open: boolean) => void;
   setIsStaffModalOpen: (open: boolean) => void;
   setIsBranchModalOpen?: (open: boolean) => void;
   setActiveTab: (tab: string) => void;
@@ -71,6 +72,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
   setIsAddWarehouseProductModalOpen,
   setIsBatchAllocationModalOpen,
   setIsAddBranchStockModalOpen,
+  setIsQuickAddProductModalOpen,
   setIsStaffModalOpen,
   setIsBranchModalOpen,
   setActiveTab,
@@ -101,12 +103,16 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
     },
     {
       id: 'stock',
-      label: isBranchOnly ? 'Add branch stock' : 'Add warehouse products',
+      label: 'Quick Add stock',
       done: stats.totalProducts > 0 || stats.warehouseStock > 0,
-      action: () =>
-        isBranchOnly
-          ? setIsAddBranchStockModalOpen?.(true)
-          : setIsAddWarehouseProductModalOpen(true),
+      action: () => {
+        if (setIsQuickAddProductModalOpen) {
+          setIsQuickAddProductModalOpen(true);
+          return;
+        }
+        if (isBranchOnly) setIsAddBranchStockModalOpen?.(true);
+        else setIsAddWarehouseProductModalOpen(true);
+      },
     },
     ...(!isBranchOnly
       ? [
@@ -532,40 +538,42 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
       <div className="glass-card p-4">
           <h3 className="text-sm font-bold text-foreground mb-3">Quick Actions</h3>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-            {isBranchOnly ? (
+            <button
+              type="button"
+              data-tour="admin-branch-stock"
+              onClick={() => setIsQuickAddProductModalOpen?.(true)}
+              className="bg-primary/10 hover:bg-primary/15 p-3 rounded-lg text-center transition-colors group"
+            >
+              <span className="text-xl block mb-1 group-hover:scale-110 transition-transform">⚡</span>
+              <span className="text-xs font-medium text-foreground">Quick Add</span>
+              <div className="text-[11px] text-muted-foreground mt-0.5">Scan · price · qty</div>
+            </button>
+            <button
+              type="button"
+              data-tour="admin-warehouse-add"
+              onClick={() => {
+                if (isBranchOnly) setIsAddBranchStockModalOpen?.(true);
+                else setIsAddWarehouseProductModalOpen(true);
+              }}
+              className="bg-sky-500/10 hover:bg-sky-500/15 p-3 rounded-lg text-center transition-colors group"
+            >
+              <span className="text-xl block mb-1 group-hover:scale-110 transition-transform">📝</span>
+              <span className="text-xs font-medium text-foreground">Full setup</span>
+              <div className="text-[11px] text-muted-foreground mt-0.5">
+                {isBranchOnly ? 'Edit details + stock branch' : 'Photos & online details'}
+              </div>
+            </button>
+            {!isBranchOnly && (
               <button
                 type="button"
-                data-tour="admin-branch-stock"
-                onClick={() => setIsAddBranchStockModalOpen?.(true)}
-                className="bg-primary/10 hover:bg-primary/15 p-3 rounded-lg text-center transition-colors group col-span-2"
+                data-tour="admin-allocate"
+                onClick={() => setIsBatchAllocationModalOpen(true)}
+                className="bg-amber-500/10 hover:bg-amber-500/15 p-3 rounded-lg text-center transition-colors group"
               >
-                <span className="text-xl block mb-1 group-hover:scale-110 transition-transform">📦</span>
-                <span className="text-xs font-medium text-foreground">Add stock to branch</span>
-                <div className="text-[11px] text-muted-foreground mt-0.5">Stock shelves for POS & marketplace</div>
+                <span className="text-xl block mb-1 group-hover:scale-110 transition-transform">🚚</span>
+                <span className="text-xs font-medium text-foreground">Batch Allocate</span>
+                <div className="text-[11px] text-muted-foreground mt-0.5">Warehouse → branch</div>
               </button>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  data-tour="admin-warehouse-add"
-                  onClick={() => setIsAddWarehouseProductModalOpen(true)}
-                  className="bg-primary/10 hover:bg-primary/15 p-3 rounded-lg text-center transition-colors group"
-                >
-                  <span className="text-xl block mb-1 group-hover:scale-110 transition-transform">➕</span>
-                  <span className="text-xs font-medium text-foreground">Add to Warehouse</span>
-                  <div className="text-[11px] text-muted-foreground mt-0.5">Add new products</div>
-                </button>
-                <button
-                  type="button"
-                  data-tour="admin-allocate"
-                  onClick={() => setIsBatchAllocationModalOpen(true)}
-                  className="bg-sky-500/10 hover:bg-sky-500/15 p-3 rounded-lg text-center transition-colors group"
-                >
-                  <span className="text-xl block mb-1 group-hover:scale-110 transition-transform">🚚</span>
-                  <span className="text-xs font-medium text-foreground">Batch Allocate</span>
-                  <div className="text-[11px] text-muted-foreground mt-0.5">Multiple products</div>
-                </button>
-              </>
             )}
             <button
               type="button"

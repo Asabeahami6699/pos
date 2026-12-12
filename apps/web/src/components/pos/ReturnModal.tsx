@@ -227,7 +227,7 @@ export const ReturnModal: React.FC<ReturnModalProps> = ({
               onChange={handleSaleSelect}
               options={recentSales.map(sale => ({
                 value: sale.id,
-                label: `Sale #${sale.id.slice(-8)} - $${sale.total?.toFixed(2) || '0.00'} - ${new Date(sale.created_at).toLocaleDateString()}`
+                label: `Sale #${sale.id.slice(-8)} - ₵${sale.total?.toFixed(2) || '0.00'} - ${new Date(sale.created_at).toLocaleDateString()}`
               }))}
               placeholder="Search recent sales..."
             />
@@ -251,7 +251,7 @@ export const ReturnModal: React.FC<ReturnModalProps> = ({
               <p className="text-sm text-muted-foreground">Original Sale</p>
               <p className="font-medium">
                 Sale #{selectedSale.id.slice(-8)} • 
-                ${selectedSale.total?.toFixed(2) || '0.00'}
+                ₵{selectedSale.total?.toFixed(2) || '0.00'}
               </p>
               <p className="text-sm text-muted-foreground">
                 {new Date(selectedSale.created_at).toLocaleDateString()}
@@ -274,7 +274,7 @@ export const ReturnModal: React.FC<ReturnModalProps> = ({
                       <div className="flex-1">
                         <p className="font-medium">{item.product_name}</p>
                         <p className="text-sm text-muted-foreground">
-                          Original: {item.quantity} × ${item.price?.toFixed(2) || '0.00'}
+                          Original: {item.quantity} × ₵{item.price?.toFixed(2) || '0.00'}
                         </p>
                         <p className="text-xs text-muted-foreground mt-1">
                           Max returnable: {item.maxReturnable}
@@ -318,7 +318,7 @@ export const ReturnModal: React.FC<ReturnModalProps> = ({
                       </p>
                     </div>
                     <span className="text-2xl font-bold text-red-800">
-                      ${calculateRefundTotal().toFixed(2)}
+                      ₵{calculateRefundTotal().toFixed(2)}
                     </span>
                   </div>
                 </div>
@@ -359,7 +359,7 @@ export const ReturnModal: React.FC<ReturnModalProps> = ({
               <div className="grid grid-cols-2 gap-4">
                 <div className="bg-secondary/60 p-3 rounded">
                   <p className="text-sm text-muted-foreground">Refund Amount</p>
-                  <p className="text-xl font-bold text-red-600">${calculateRefundTotal().toFixed(2)}</p>
+                  <p className="text-xl font-bold text-red-600">₵{calculateRefundTotal().toFixed(2)}</p>
                 </div>
                 <div className="bg-secondary/60 p-3 rounded">
                   <p className="text-sm text-muted-foreground">Items to Restock</p>

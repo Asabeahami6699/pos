@@ -98,6 +98,9 @@ export async function reserveCheckoutStock(
   items: CheckoutItem[],
   paymentTransactionId: string,
 ): Promise<void> {
+  // Best-effort: drop expired holds before taking new ones
+  await db(supabase).rpc('cleanup_expired_reservations');
+
   const { error } = await db(supabase).rpc('reserve_checkout_stock', {
     p_company_id: companyId,
     p_items: items,
