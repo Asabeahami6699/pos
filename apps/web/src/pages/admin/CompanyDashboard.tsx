@@ -19,6 +19,7 @@ import { SettingsTab } from '../../components/admin/dashboard-tabs/SettingsTab';
 import { UserGuideTab } from '../../components/admin/dashboard-tabs/UserGuideTab';
 import { AnalyticsTab } from '../../components/admin/dashboard-tabs/AnalyticsTab';
 import { ProfitTab } from '../../components/admin/dashboard-tabs/ProfitTab';
+import { CashupTab } from '../../components/admin/dashboard-tabs/CashupTab';
 import { OnlineOrdersTab } from '../../components/admin/dashboard-tabs/OnlineOrdersTab';
 import { OnlineItemsTab } from '../../components/admin/dashboard-tabs/OnlineItemsTab';
 import { CustomerChatTab } from '../../components/admin/dashboard-tabs/CustomerChatTab';
@@ -92,6 +93,7 @@ type ActiveTab =
   | 'notifications'
   | 'analytics'
   | 'profit'
+  | 'cashup'
   | 'settings'
   | 'settings-profile'
   | 'settings-pos'
@@ -904,7 +906,7 @@ const CompanyDashboard: React.FC = () => {
         refreshing={refreshing}
       />
 
-      <div className="flex-1 min-w-0 overflow-y-auto p-4 pt-16 md:pt-6 md:p-6 safe-area-pb">
+      <div className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden p-4 pt-16 md:pt-6 md:p-6 safe-area-pb safe-area-px">
         <main className="max-w-6xl mx-auto w-full min-w-0">
           {subscription && <SubscriptionBanner subscription={subscription} />}
 
@@ -1091,6 +1093,9 @@ const CompanyDashboard: React.FC = () => {
 
           {activeTab === 'profit' && companyId && (
             <ProfitTab companyId={companyId} />
+          )}
+          {activeTab === 'cashup' && (
+            <CashupTab companyId={companyId} branches={branches} />
           )}
 
           {activeTab === 'notifications' && (

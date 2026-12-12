@@ -16,6 +16,7 @@ import {
   ShoppingBag,
   ShoppingCart,
   Store,
+  Wallet,
 } from 'lucide-react';
 
 // Hooks
@@ -54,7 +55,7 @@ import { ReceiptModal } from '../../components/pos/ReceiptModal';
 import { CustomerModal } from '../../components/pos/CustomerModal';
 import { InvoiceDeliveryModal } from '../../components/pos/InvoiceDeliveryModal';
 import { OfflineStatusBanner } from '../../components/pos/OfflineStatusBanner';
-import { PosShiftBar } from '../../components/pos/PosShiftBar';
+import { PosShiftDesktopBar, PosShiftMobileTrigger } from '../../components/pos/PosShiftBar';
 import { PosReportsPanel } from '../../components/pos/PosReportsPanel';
 import { BarcodeScannerModal } from '../../components/BarcodeScannerModal';
 import { usePhysicalBarcodeScanner } from '../../hooks/useBarcodeScanner';
@@ -197,11 +198,13 @@ const SellPage: React.FC = () => {
 
   const {
     shift: posShift,
-    lastZReport,
+    live: shiftLive,
+    lastClosed,
+    busy: shiftBusy,
+    refresh: refreshShift,
     openShift,
     closeShift,
-    liveTotals: shiftLiveTotals,
-  } = usePosShift(selectedBranch?.id, user?.id, user?.full_name);
+  } = usePosShift(selectedBranch?.id, user?.id);
 
   // UPDATED: Now includes invoice functions
   const {
@@ -356,6 +359,7 @@ const SellPage: React.FC = () => {
 
       setShowPaymentModal(false);
       setShowReceipt(true);
+      void refreshShift();
       
     } catch (error: any) {
       console.error('Sale error:', error);
@@ -717,7 +721,7 @@ const SellPage: React.FC = () => {
                       className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-2 rounded-xl bg-primary text-primary-foreground text-[11px] sm:text-xs font-bold hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed shadow-sm transition-all shrink-0"
                     >
                       <ShoppingBag className="w-3.5 h-3.5" />
-                      <span className="hidden xs:inline sm:inline">Add</span>
+                      <span className="inline">Add</span>
                     </button>
                   </div>
                 </div>
@@ -727,7 +731,7 @@ const SellPage: React.FC = () => {
         )}
 
         {!productsLoading && displayedProducts.length > 0 && (
-          <div className="pos-promo-banner">
+          <div className="pos-promo-banner mt-3 sm:mt-4">
             <div className="relative z-10 max-w-md">
               <p className="text-lg sm:text-xl font-extrabold text-white leading-tight">
                 Big Deals. Great Savings!
@@ -749,6 +753,7 @@ const SellPage: React.FC = () => {
             </div>
           </div>
         )}
+
       </div>
     );
   };
@@ -860,7 +865,33 @@ const SellPage: React.FC = () => {
           })}
         </nav>
 
-        <div className="mt-auto px-2 w-full">
+        <div className="mt-auto px-2 w-full space-y-2">
+          <div className="rounded-2xl bg-white/5 border border-white/10 p-2 text-center">
+            <Wallet className="w-3.5 h-3.5 mx-auto text-emerald-400 mb-1" />
+            <p className="text-[9px] font-semibold text-white/85">Shift cash</p>
+            {posShift && shiftLive ? (
+              <div className="mt-1 space-y-0.5 text-[8px] text-white/65 leading-tight">
+                <p>
+                  Open{' '}
+                  <span className="text-white/90 tabular-nums">
+                    ₵{posShift.opening_cash.toFixed(0)}
+                  </span>
+                </p>
+                <p>
+                  Sales{' '}
+                  <span className="text-white/90 tabular-nums">
+                    ₵{shiftLive.net_sales.toFixed(0)}
+                  </span>
+                </p>
+                <p className="text-emerald-300 font-semibold">
+                  Expect{' '}
+                  <span className="tabular-nums">₵{shiftLive.expected_cash.toFixed(0)}</span>
+                </p>
+              </div>
+            ) : (
+              <p className="text-[8px] text-white/45 mt-1">No open shift</p>
+            )}
+          </div>
           <div className="rounded-2xl bg-white/5 border border-white/10 p-2.5 text-center">
             <HelpCircle className="w-4 h-4 mx-auto text-white/60 mb-1" />
             <p className="text-[9px] font-semibold text-white/80">Need Help?</p>
@@ -904,27 +935,29 @@ const SellPage: React.FC = () => {
           onSync={() => void runSync()}
         />
 
-        <PosShiftBar
+        <PosShiftDesktopBar
           shift={posShift}
-          lastZReport={lastZReport}
-          sales={sales}
+          live={shiftLive}
+          lastClosed={lastClosed}
+          busy={shiftBusy}
           onOpen={openShift}
           onClose={closeShift}
-          liveTotals={shiftLiveTotals}
+          onRefreshLive={() => void refreshShift()}
         />
 
         {/* Top header */}
         <header className="bg-card border-b border-border px-3 sm:px-5 py-2.5 sm:py-3 flex items-center justify-between gap-2 sm:gap-3 shrink-0 safe-area-pt">
-          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <span className="text-lg sm:text-xl font-extrabold tracking-tight">
-                <span className="text-foreground">Shop</span>
+                <span className="hidden xs:inline text-foreground">Shop</span>
+                <span className="xs:hidden text-foreground">S</span>
                 <span className="text-primary">Zone</span>
               </span>
             </div>
 
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="relative min-w-0">
+            <div className="flex items-center gap-2 min-w-0 flex-1">
+              <div className="relative min-w-0 flex-1 sm:flex-none">
                 <Store className="w-4 h-4 absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
                 <select
                   value={selectedBranch.id}
@@ -935,7 +968,7 @@ const SellPage: React.FC = () => {
                       updateAvailableSalesTypes(branch);
                     }
                   }}
-                  className="appearance-none pl-8 sm:pl-9 pr-7 py-2 rounded-xl border border-border bg-secondary/60 text-xs sm:text-sm font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 max-w-[42vw] sm:max-w-[180px] truncate"
+                  className="appearance-none w-full pl-8 sm:pl-9 pr-7 py-2.5 sm:py-2 rounded-xl border border-border bg-secondary/60 text-sm font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 sm:max-w-[180px] truncate min-h-11 sm:min-h-0"
                   aria-label="Select branch"
                 >
                   {branches.map((b) => (
@@ -951,22 +984,35 @@ const SellPage: React.FC = () => {
             </div>
 
             <div
-              className={`hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-full ${
+              className={`hidden xs:inline-flex items-center gap-1.5 text-xs font-semibold px-2 py-1.5 rounded-full shrink-0 ${
                 online
                   ? 'bg-emerald-500/10 text-emerald-700'
                   : 'bg-red-500/10 text-red-600'
               }`}
+              title={online ? 'Online' : 'Offline'}
             >
               <span
                 className={`w-2 h-2 rounded-full ${
                   online ? 'bg-emerald-500 animate-pulse' : 'bg-red-500'
                 }`}
               />
-              {online ? 'Online' : 'Offline'}
+              <span className="hidden sm:inline">{online ? 'Online' : 'Offline'}</span>
             </div>
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+            <div className="md:hidden">
+              <PosShiftMobileTrigger
+                shift={posShift}
+                live={shiftLive}
+                lastClosed={lastClosed}
+                busy={shiftBusy}
+                onOpen={openShift}
+                onClose={closeShift}
+                onRefreshLive={() => void refreshShift()}
+              />
+            </div>
+
             <RealtimeNotificationBell
               notifications={notifications}
               onMarkAllAsSeen={markAllNotificationsAsSeen}
@@ -1079,6 +1125,8 @@ const SellPage: React.FC = () => {
                   generatingInvoice={generatingInvoice}
                 />
               )}
+              {/* Scroll gap: last content stays above floating bottom nav / cart FAB */}
+              <div className="pos-scroll-end-gap md:hidden" aria-hidden />
             </div>
           </div>
 
@@ -1132,7 +1180,7 @@ const SellPage: React.FC = () => {
         className="md:hidden liquid-glass-nav liquid-glass-nav-float"
         aria-label="POS navigation"
       >
-        <div className="grid grid-cols-5 gap-0.5">
+        <div className="flex w-full gap-0.5">
           {navItems.map((item) => {
             const isActive = activeTab === item.id;
             return (
@@ -1140,7 +1188,8 @@ const SellPage: React.FC = () => {
                 key={`bottom-${item.id}`}
                 type="button"
                 onClick={() => switchTab(item.id)}
-                className={`relative flex flex-col items-center gap-0 py-1 rounded-xl transition-colors ${
+                aria-label={item.label}
+                className={`relative flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl transition-colors min-h-[2.7rem] ${
                   isActive ? 'text-orange-500' : 'text-muted-foreground'
                 }`}
               >
@@ -1156,7 +1205,9 @@ const SellPage: React.FC = () => {
                     </span>
                   ) : null}
                 </span>
-                <span className="text-[9px] font-semibold leading-tight">{item.label}</span>
+                <span className="text-[11px] font-semibold leading-tight truncate max-w-full px-0.5">
+                  {item.label}
+                </span>
               </button>
             );
           })}

@@ -361,14 +361,14 @@ export const ShopLayout: React.FC = () => {
                     key={to}
                     to={to}
                     data-tour={tourId}
-                    className={`relative flex flex-col items-center gap-0 px-1.5 py-1 text-[9px] min-w-0 flex-1 rounded-xl transition-colors ${
+                    className={`relative flex flex-col items-center gap-0 px-1.5 py-1 text-[10px] min-w-0 flex-1 rounded-xl transition-colors ${
                       active
                         ? 'text-primary font-semibold bg-primary/10'
                         : 'text-muted-foreground'
                     }`}
                   >
                     <Icon className="w-4 h-4 shrink-0" />
-                    <span className="truncate max-w-full leading-tight">{label}</span>
+                    <span className="truncate max-w-full leading-tight text-[11px]">{label}</span>
                     {badge ? (
                       <span className="absolute top-1 right-2 bg-primary text-primary-foreground text-[9px] font-bold min-w-[16px] h-4 rounded-md flex items-center justify-center px-1">
                         {badge}

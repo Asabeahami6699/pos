@@ -1,134 +1,120 @@
-import { useCallback, useMemo, useState } from 'react';
-import type { Sale } from '../../types/index';
+import { useCallback, useEffect, useState } from 'react';
+import { api, type PosShiftLiveTotals, type PosShiftRecord } from '../../lib/api';
 
-export interface PosShift {
-  openedAt: string;
-  openingCash: number;
-  openedBy: string;
-  branchId: string;
-}
+export type PosShift = PosShiftRecord;
+export type PosZReport = PosShiftRecord;
 
-export interface PosZReport {
-  closedAt: string;
-  openedAt: string;
-  openingCash: number;
-  saleCount: number;
-  grossSales: number;
-  refunds: number;
-  netSales: number;
-  byMethod: Record<string, number>;
-}
-
-function storageKey(branchId: string, userId: string) {
-  return `pos_shift:${branchId}:${userId}`;
-}
-
-function lastZKey(branchId: string, userId: string) {
-  return `pos_shift_z:${branchId}:${userId}`;
-}
-
-function readShift(branchId: string, userId: string): PosShift | null {
-  try {
-    const raw = localStorage.getItem(storageKey(branchId, userId));
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as PosShift;
-    if (!parsed?.openedAt || parsed.branchId !== branchId) return null;
-    return parsed;
-  } catch {
-    return null;
-  }
-}
-
-function readLastZ(branchId: string, userId: string): PosZReport | null {
-  try {
-    const raw = localStorage.getItem(lastZKey(branchId, userId));
-    if (!raw) return null;
-    return JSON.parse(raw) as PosZReport;
-  } catch {
-    return null;
-  }
-}
-
-function buildZReport(shift: PosShift, sales: Sale[]): PosZReport {
-  const openedMs = new Date(shift.openedAt).getTime();
-  const inShift = sales.filter((s) => new Date(s.created_at).getTime() >= openedMs);
-  const byMethod: Record<string, number> = {};
-  let grossSales = 0;
-  let refunds = 0;
-
-  for (const sale of inShift) {
-    const amount = Number(sale.total) || 0;
-    grossSales += amount;
-    refunds += Number(sale.refunded_amount) || 0;
-    const method = (sale.payment_method || 'other').toLowerCase();
-    byMethod[method] = (byMethod[method] || 0) + amount;
-  }
-
+function displayTotals(shift: PosShiftRecord | null): PosShiftLiveTotals | null {
+  if (!shift) return null;
+  if (shift.live) return shift.live;
   return {
-    closedAt: new Date().toISOString(),
-    openedAt: shift.openedAt,
-    openingCash: shift.openingCash,
-    saleCount: inShift.length,
-    grossSales,
-    refunds,
-    netSales: grossSales - refunds,
-    byMethod,
+    sale_count: shift.sale_count,
+    gross_sales: shift.gross_sales,
+    cash_sales: shift.cash_sales,
+    non_cash_sales: shift.non_cash_sales,
+    refunds: shift.refunds,
+    cash_refunds: shift.cash_refunds,
+    net_sales: shift.net_sales,
+    expected_cash: shift.expected_cash,
   };
 }
 
-export function usePosShift(
-  branchId: string | undefined,
-  userId: string | undefined,
-  userName: string | undefined,
-) {
-  const [, bump] = useState(0);
+export function usePosShift(branchId: string | undefined, _userId?: string | undefined) {
+  const [shift, setShift] = useState<PosShiftRecord | null>(null);
+  const [lastClosed, setLastClosed] = useState<PosShiftRecord | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const shift = useMemo(() => {
-    if (!branchId || !userId) return null;
-    return readShift(branchId, userId);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- bump forces re-read
-  }, [branchId, userId, bump]);
+  const refresh = useCallback(async () => {
+    if (!branchId) {
+      setShift(null);
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await api.getCurrentShift(branchId);
+      setShift(res.data ?? null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to load shift');
+      setShift(null);
+    } finally {
+      setLoading(false);
+    }
+  }, [branchId]);
 
-  const lastZReport = useMemo(() => {
-    if (!branchId || !userId) return null;
-    return readLastZ(branchId, userId);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [branchId, userId, bump]);
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  // Refresh live totals while shift is open
+  useEffect(() => {
+    if (!branchId || !shift || shift.closed_at) return;
+    const id = window.setInterval(() => {
+      void api
+        .getCurrentShift(branchId)
+        .then((res) => setShift(res.data ?? null))
+        .catch(() => undefined);
+    }, 45_000);
+    return () => window.clearInterval(id);
+  }, [branchId, shift?.id, shift?.closed_at]);
 
   const openShift = useCallback(
-    (openingCash = 0) => {
-      if (!branchId || !userId) return;
-      const next: PosShift = {
-        openedAt: new Date().toISOString(),
-        openingCash: Math.max(0, Number(openingCash) || 0),
-        openedBy: userName || 'Cashier',
-        branchId,
-      };
-      localStorage.setItem(storageKey(branchId, userId), JSON.stringify(next));
-      bump((n) => n + 1);
+    async (openingCash = 0) => {
+      if (!branchId) return null;
+      setBusy(true);
+      setError(null);
+      try {
+        const res = await api.openShift({
+          branch_id: branchId,
+          opening_cash: Math.max(0, Number(openingCash) || 0),
+        });
+        setShift(res.data);
+        return res.data;
+      } catch (e) {
+        const message = e instanceof Error ? e.message : 'Failed to open shift';
+        setError(message);
+        throw e;
+      } finally {
+        setBusy(false);
+      }
     },
-    [branchId, userId, userName],
+    [branchId],
   );
 
   const closeShift = useCallback(
-    (sales: Sale[]): PosZReport | null => {
-      if (!branchId || !userId || !shift) return null;
-      const report = buildZReport(shift, sales);
-      localStorage.setItem(lastZKey(branchId, userId), JSON.stringify(report));
-      localStorage.removeItem(storageKey(branchId, userId));
-      bump((n) => n + 1);
-      return report;
+    async (opts?: { counted_cash?: number | null; notes?: string | null }) => {
+      if (!shift?.id) return null;
+      setBusy(true);
+      setError(null);
+      try {
+        const res = await api.closeShift(shift.id, opts);
+        setLastClosed(res.data);
+        setShift(null);
+        return res.data;
+      } catch (e) {
+        const message = e instanceof Error ? e.message : 'Failed to close shift';
+        setError(message);
+        throw e;
+      } finally {
+        setBusy(false);
+      }
     },
-    [branchId, userId, shift],
+    [shift?.id],
   );
 
-  const liveTotals = useCallback(
-    (sales: Sale[]) => {
-      if (!shift) return null;
-      return buildZReport(shift, sales);
-    },
-    [shift],
-  );
+  const live = displayTotals(shift);
 
-  return { shift, lastZReport, openShift, closeShift, liveTotals };
+  return {
+    shift,
+    live,
+    lastClosed,
+    loading,
+    busy,
+    error,
+    refresh,
+    openShift,
+    closeShift,
+  };
 }

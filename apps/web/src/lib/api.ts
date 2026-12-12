@@ -112,6 +112,41 @@ export const api = {
       { method: 'POST', body: JSON.stringify(payload) }
     ),
 
+  getCurrentShift: (branchId: string) =>
+    apiFetch<{ success: boolean; data: PosShiftRecord | null }>(
+      `/api/shifts/current?branch_id=${encodeURIComponent(branchId)}`,
+    ),
+
+  openShift: (payload: { branch_id: string; opening_cash: number }) =>
+    apiFetch<{ success: boolean; data: PosShiftRecord }>('/api/shifts/open', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  closeShift: (
+    shiftId: string,
+    payload?: { counted_cash?: number | null; notes?: string | null },
+  ) =>
+    apiFetch<{ success: boolean; data: PosShiftRecord }>(`/api/shifts/${shiftId}/close`, {
+      method: 'POST',
+      body: JSON.stringify(payload ?? {}),
+    }),
+
+  getAdminShifts: (params?: { date?: string; branch_id?: string }) => {
+    const q = new URLSearchParams();
+    if (params?.date) q.set('date', params.date);
+    if (params?.branch_id) q.set('branch_id', params.branch_id);
+    const qs = q.toString();
+    return apiFetch<{
+      success: boolean;
+      data: {
+        date: string;
+        shifts: PosShiftRecord[];
+        by_branch: PosShiftBranchSummary[];
+      };
+    }>(`/api/shifts${qs ? `?${qs}` : ''}`);
+  },
+
   createSale: (payload: {
     id: string;
     company_id: string;
@@ -505,4 +540,55 @@ export interface AdminReturnRequest {
   created_at: string;
   updated_at: string;
   online_orders?: { id: string; total: number; status: string; shipping_name?: string };
+}
+
+export interface PosShiftLiveTotals {
+  sale_count: number;
+  gross_sales: number;
+  cash_sales: number;
+  non_cash_sales: number;
+  refunds: number;
+  cash_refunds: number;
+  net_sales: number;
+  expected_cash: number;
+}
+
+export interface PosShiftRecord {
+  id: string;
+  company_id: string;
+  branch_id: string;
+  user_id: string;
+  opened_at: string;
+  opening_cash: number;
+  closed_at: string | null;
+  sale_count: number;
+  gross_sales: number;
+  cash_sales: number;
+  non_cash_sales: number;
+  refunds: number;
+  cash_refunds: number;
+  net_sales: number;
+  expected_cash: number;
+  counted_cash: number | null;
+  variance: number | null;
+  notes: string | null;
+  live?: PosShiftLiveTotals;
+  users?: { id: string; full_name: string } | null;
+  branches?: { id: string; name: string } | null;
+}
+
+export interface PosShiftBranchSummary {
+  branch_id: string;
+  branch_name: string;
+  shift_count: number;
+  open_count: number;
+  opening_cash: number;
+  gross_sales: number;
+  cash_sales: number;
+  refunds: number;
+  cash_refunds: number;
+  net_sales: number;
+  expected_cash: number;
+  counted_cash: number | null;
+  variance: number | null;
 }

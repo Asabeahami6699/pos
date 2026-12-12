@@ -104,7 +104,7 @@ export const CartPanel: React.FC<CartPanelProps> = ({
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-red-600 hover:text-red-700 disabled:opacity-40 px-2 py-1.5 rounded-lg hover:bg-red-500/10 transition-colors"
         >
           <Trash2 className="w-3.5 h-3.5" />
-          <span className="hidden xs:inline sm:inline">Clear</span>
+          <span className="inline">Clear</span>
         </button>
       </div>
 

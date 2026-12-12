@@ -56,8 +56,8 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({ range, onChang
       </div>
       
       {showCustom && (
-        <div className="flex space-x-2 bg-card p-3 rounded-lg border">
-          <div className="flex-1">
+        <div className="flex flex-col gap-2 sm:flex-row sm:space-x-2 sm:gap-0 bg-card p-3 rounded-lg border">
+          <div className="flex-1 min-w-0">
             <label className="block text-xs text-muted-foreground mb-1">From</label>
             <input
               type="date"
@@ -70,10 +70,10 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({ range, onChang
                   from: date.toISOString()
                 });
               }}
-              className="w-full text-sm px-2 py-1 border rounded"
+              className="input-modern w-full text-sm px-2 py-2 border rounded min-h-11 sm:min-h-0"
             />
           </div>
-          <div className="flex-1">
+          <div className="flex-1 min-w-0">
             <label className="block text-xs text-muted-foreground mb-1">To</label>
             <input
               type="date"
@@ -86,7 +86,7 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({ range, onChang
                   to: date.toISOString()
                 });
               }}
-              className="w-full text-sm px-2 py-1 border rounded"
+              className="input-modern w-full text-sm px-2 py-2 border rounded min-h-11 sm:min-h-0"
             />
           </div>
         </div>

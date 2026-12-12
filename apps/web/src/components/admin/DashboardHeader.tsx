@@ -23,8 +23,8 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
 }) => {
   return (
     <div className="mb-5">
-      <div className="flex items-start justify-between gap-3 flex-wrap">
-        <div className="min-w-0 space-y-1">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0 space-y-1 pl-10 md:pl-0">
           <h1 className="text-xl md:text-2xl font-bold text-foreground tracking-tight truncate">
             {title}
           </h1>
@@ -34,13 +34,13 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
             </div>
           )}
         </div>
-        <div className="flex items-center gap-2 shrink-0 flex-wrap">
+        <div className="flex items-center gap-2 w-full sm:w-auto sm:shrink-0 flex-wrap">
           {secondaryAction}
           {actionButton && (
             <Button
               onClick={actionButton.onClick}
               size="sm"
-              className="flex items-center gap-2"
+              className="flex items-center gap-2 min-h-11 sm:min-h-0 w-full sm:w-auto justify-center"
               data-tour={actionTourId}
             >
               {actionButton.icon && <span>{actionButton.icon}</span>}

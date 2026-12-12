@@ -102,6 +102,7 @@ export const AdjustableSidebar: React.FC<AdjustableSidebarProps> = ({
     { id: 'online-orders', label: 'Online Orders', icon: ShoppingBag, group: 'operations' },
     { id: 'customer-chat', label: 'Customer Chat', icon: MessageCircle, group: 'operations' },
     { id: 'requests', label: 'Requests', icon: ClipboardList, group: 'operations' },
+    { id: 'cashup', label: 'Cash-up', icon: Wallet, group: 'operations' },
     { id: 'alerts', label: 'Stock Alerts', icon: AlertCircle, group: 'operations' },
     { id: 'analytics', label: 'Analytics', icon: BarChart3, group: 'insights' },
     { id: 'profit', label: 'Profit', icon: CircleDollarSign, group: 'insights' },
@@ -307,15 +308,19 @@ export const AdjustableSidebar: React.FC<AdjustableSidebarProps> = ({
       <div
         ref={sidebarRef}
         className={`shrink-0 h-screen z-40 flex flex-col bg-card border-r border-border shadow-lg transition-all duration-300
-          max-md:fixed max-md:inset-y-0 max-md:left-0
+          max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:w-[min(18rem,86vw)] max-md:pt-[env(safe-area-inset-top,0px)]
           md:sticky md:top-0 md:self-start
-          ${isCollapsed ? 'w-20' : ''} ${isMobileMenuOpen ? 'max-md:translate-x-0' : 'max-md:-translate-x-full'}`}
-        style={!isCollapsed ? { width: `${sidebarWidth}px` } : {}}
+          ${isCollapsed ? 'w-20' : 'md:[width:var(--sidebar-w,16rem)]'} ${isMobileMenuOpen ? 'max-md:translate-x-0' : 'max-md:-translate-x-full'}`}
+        style={
+          !isCollapsed
+            ? ({ ['--sidebar-w' as string]: `${sidebarWidth}px` } as React.CSSProperties)
+            : undefined
+        }
       >
-        {/* Resize Handle */}
+        {/* Resize Handle (desktop only) */}
         {!isCollapsed && (
           <div
-            className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-indigo-300 active:bg-indigo-500/100 transition-colors group"
+            className="hidden md:block absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-indigo-300 active:bg-indigo-500/100 transition-colors group"
             onMouseDown={handleMouseDown}
           >
             <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100">

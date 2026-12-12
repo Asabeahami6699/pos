@@ -42,9 +42,9 @@ export const ReturnsTab: React.FC<ReturnsTabProps> = ({
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-between items-center">
-        <div className="flex items-center space-x-3">
-          <h3 className="text-lg font-bold text-foreground">Returns & Refunds</h3>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
+          <h3 className="text-base sm:text-lg font-bold text-foreground">Returns & Refunds</h3>
           {returns.filter(r => r.status === 'pending').length > 0 && (
             <span className="bg-red-500/100 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">
               {returns.filter(r => r.status === 'pending').length}
@@ -55,11 +55,12 @@ export const ReturnsTab: React.FC<ReturnsTabProps> = ({
             Live
           </div>
         </div>
-        <div className="flex items-center space-x-3">
+        <div className="flex flex-col xs:flex-row gap-2 w-full sm:w-auto">
           <Button 
             variant="secondary" 
             size="sm"
             onClick={onNewReturn}
+            className="w-full xs:flex-1 sm:w-auto min-h-11 sm:min-h-0"
           >
             Process New Return
           </Button>
@@ -67,7 +68,7 @@ export const ReturnsTab: React.FC<ReturnsTabProps> = ({
             variant="secondary" 
             size="sm"
             onClick={onRefresh}
-            className="flex items-center"
+            className="flex items-center justify-center w-full xs:w-auto min-h-11 sm:min-h-0"
           >
             🔄 Refresh
           </Button>
@@ -131,7 +132,8 @@ export const ReturnsTab: React.FC<ReturnsTabProps> = ({
         </div>
       ) : (
         <div className="bg-card rounded-xl shadow-sm overflow-hidden">
-          <table className="min-w-full divide-y divide-border">
+          <div className="data-table-wrap border-0 rounded-none">
+          <table className="min-w-[640px] w-full divide-y divide-border">
             <thead className="bg-secondary/60">
               <tr>
                 <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase">Return ID</th>
@@ -176,20 +178,21 @@ export const ReturnsTab: React.FC<ReturnsTabProps> = ({
               ))}
             </tbody>
           </table>
+          </div>
           
           {filteredReturns.length > 0 && (
-            <div className="bg-secondary/60 px-6 py-3 border-t border-border">
-              <div className="flex items-center justify-between text-sm text-muted-foreground">
+            <div className="bg-secondary/60 px-3 sm:px-6 py-3 border-t border-border">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between text-sm text-muted-foreground">
                 <div>
                   Showing <span className="font-medium">{filteredReturns.length}</span> returns
                 </div>
-                <div className="flex items-center space-x-4">
+                <div className="flex flex-wrap items-center gap-3 sm:gap-4">
                   <div className="flex items-center space-x-2">
                     <div className="w-2 h-2 rounded-full bg-emerald-500/100"></div>
                     <span>Completed: {filteredReturns.filter(r => r.status === 'completed').length}</span>
                   </div>
                   <div className="flex items-center space-x-2">
-                    <div className="w-2 h-2 rounded-full bg-amber-500/100/100"></div>
+                    <div className="w-2 h-2 rounded-full bg-amber-500/100"></div>
                     <span>Pending: {filteredReturns.filter(r => r.status === 'pending').length}</span>
                   </div>
                 </div>

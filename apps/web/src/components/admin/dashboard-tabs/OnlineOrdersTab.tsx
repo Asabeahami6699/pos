@@ -224,14 +224,7 @@ export const OnlineOrdersTab: React.FC<OnlineOrdersTabProps> = ({ companyId }) =
     }
   };
 
-  const handleRefundOrder = async (order: AdminOnlineOrder) => {
-    if (
-      !window.confirm(
-        `Refund order #${orderNumberFromId(order.id)} (₵${Number(order.total).toFixed(2)})? Stock will be restored.`,
-      )
-    ) {
-      return;
-    }
+  const runRefundOrder = async (order: AdminOnlineOrder) => {
     setUpdatingId(order.id);
     try {
       await api.refundAdminOnlineOrder(order.id);
@@ -242,6 +235,21 @@ export const OnlineOrdersTab: React.FC<OnlineOrdersTabProps> = ({ companyId }) =
     } finally {
       setUpdatingId(null);
     }
+  };
+
+  const handleRefundOrder = (order: AdminOnlineOrder) => {
+    toast.message(`Refund order #${orderNumberFromId(order.id)}?`, {
+      description: `₵${Number(order.total).toFixed(2)} will be refunded and stock restored.`,
+      duration: 10_000,
+      action: {
+        label: 'Confirm refund',
+        onClick: () => void runRefundOrder(order),
+      },
+      cancel: {
+        label: 'Cancel',
+        onClick: () => undefined,
+      },
+    });
   };
 
   const marketplaceUrl = companyId ? `/store/${companyId}` : '/';

@@ -323,9 +323,9 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
             </div>
           </div>
 
-          <div className={`${hasMoreOnlineOrders ? 'max-h-[320px] overflow-y-auto' : ''}`}>
+          <div className={`${hasMoreOnlineOrders ? 'max-h-[320px] overflow-y-auto' : ''} overflow-x-auto`}>
             {displayOnlineOrders.length > 0 ? (
-              <table className="min-w-full divide-y divide-border">
+              <table className="min-w-[520px] w-full divide-y divide-border">
                 <thead className="bg-secondary/60 sticky top-0">
                   <tr>
                     <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
@@ -416,9 +416,9 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
             </div>
           </div>
           
-          <div className={`${hasMoreThan3 ? 'max-h-[320px] overflow-y-auto' : ''}`}>
+          <div className={`${hasMoreThan3 ? 'max-h-[320px] overflow-y-auto' : ''} overflow-x-auto`}>
             {displayRequests.length > 0 ? (
-              <table className="min-w-full divide-y divide-border">
+              <table className="min-w-[520px] w-full divide-y divide-border">
                 <thead className="bg-secondary/60 sticky top-0">
                   <tr>
                     <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">

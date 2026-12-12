@@ -67,7 +67,7 @@ export const RealtimeNotificationBell: React.FC<RealtimeNotificationBellProps> =
       </button>
       
       {showNotifications && (
-        <div className="absolute right-0 top-full mt-2 w-80 bg-card rounded-xl shadow-2xl border z-50 max-h-96 overflow-hidden">
+        <div className="absolute right-0 top-full mt-2 w-[min(20rem,calc(100vw-1.5rem))] bg-card rounded-xl shadow-2xl border z-50 max-h-[min(24rem,70dvh)] overflow-hidden">
           <div className="p-4 border-b">
             <div className="flex justify-between items-center">
               <h3 className="font-bold text-foreground">Live Updates</h3>

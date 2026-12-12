@@ -363,10 +363,10 @@ export const RestockTab: React.FC<RestockTabProps> = ({
   return (
     <div className="space-y-4">
       {/* Header */}
-      <div className="flex justify-between items-center">
-        <div className="flex items-center space-x-3">
-          <h3 className="text-lg font-bold text-foreground flex items-center gap-2">
-            <Package className="w-5 h-5" />
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
+          <h3 className="text-base sm:text-lg font-bold text-foreground flex items-center gap-2">
+            <Package className="w-5 h-5 shrink-0" />
             Restock Requests
           </h3>
           {(pendingCount > 0 || readyForDeliveryCount > 0) && (
@@ -392,7 +392,7 @@ export const RestockTab: React.FC<RestockTabProps> = ({
         </div>
         <Button 
           onClick={onNewRequest}
-          className="flex items-center space-x-2"
+          className="flex items-center justify-center space-x-2 w-full sm:w-auto min-h-11 sm:min-h-0"
         >
           <Package className="w-4 h-4" />
           <span>New Request</span>
@@ -400,7 +400,7 @@ export const RestockTab: React.FC<RestockTabProps> = ({
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <div className="bg-card rounded-xl p-4 border border-border">
           <div className="text-2xl font-bold text-foreground">{filteredRequests.length}</div>
           <div className="text-sm text-muted-foreground">Total Requests</div>
