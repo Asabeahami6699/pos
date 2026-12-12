@@ -865,6 +865,20 @@
   background: hsl(var(--card));
   position: relative;
   z-index: 1;
+  min-width: 0;
+  flex: 1 1 0%;
+}
+
+@media (max-width: 639px) {
+  .marketplace-shell .jm-search-bar {
+    /* Leave room for brand + Log in + cart */
+    max-width: none;
+  }
+
+  .marketplace-shell .jm-search-submit {
+    padding: 0 0.7rem;
+    font-size: 0.75rem;
+  }
 }
 
 .marketplace-shell .jm-search-bar:focus-within,

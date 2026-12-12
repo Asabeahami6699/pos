@@ -120,16 +120,18 @@ export const ShopLayout: React.FC = () => {
             }`}
           >
             <div className="max-w-6xl mx-auto px-3 sm:px-4 pt-2.5 pb-2 relative">
-              <div className={`flex items-center gap-3 ${searchActive ? 'max-md:gap-2' : ''}`}>
+              <div className={`flex items-center gap-2 sm:gap-3 ${searchActive ? 'max-md:gap-1.5' : ''}`}>
                 <Link
                   to={shopRoutes.home}
                   data-tour="shop-home"
-                  className={`shrink-0 leading-none ${searchActive ? 'max-md:hidden' : ''}`}
+                  className={`shrink-0 leading-none whitespace-nowrap ${searchActive ? 'max-md:hidden' : ''}`}
+                  aria-label="Marketplace home"
                 >
-                  <span className="mk-display text-xl sm:text-2xl font-extrabold text-primary tracking-tight">
-                    Marketplace
+                  <span className="mk-display text-lg sm:text-2xl font-extrabold text-primary tracking-tight">
+                    <span className="sm:hidden">Mk</span>
+                    <span className="hidden sm:inline">Marketplace</span>
                   </span>
-                  <span className="text-primary font-extrabold text-xl sm:text-2xl">.</span>
+                  <span className="text-primary font-extrabold text-lg sm:text-2xl">.</span>
                 </Link>
 
                 <div
@@ -155,13 +157,13 @@ export const ShopLayout: React.FC = () => {
                   <div className="flex-1 min-w-0">
                     <SearchAutocomplete
                       onActiveChange={handleSearchActive}
-                      className="[&_input]:rounded-none [&_input]:border-0 [&_input]:h-11 [&_input]:bg-transparent"
+                      className="[&_input]:rounded-none [&_input]:border-0 [&_input]:h-10 sm:[&_input]:h-11 [&_input]:bg-transparent [&_input]:text-base sm:[&_input]:text-sm"
                     />
                   </div>
                   <button
                     type="button"
                     onClick={submitSearch}
-                    className={`jm-search-submit items-center ${
+                    className={`jm-search-submit items-center shrink-0 ${
                       searchActive ? 'inline-flex' : 'hidden sm:inline-flex'
                     }`}
                   >
@@ -226,22 +228,23 @@ export const ShopLayout: React.FC = () => {
                 </div>
 
                 <div
-                  className={`md:hidden flex items-center gap-1.5 shrink-0 ${
+                  className={`md:hidden flex items-center gap-1 shrink-0 ${
                     searchActive ? 'hidden' : ''
                   }`}
                 >
                   <Link
                     to={shopRoutes.customerLogin()}
-                    className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-primary text-primary-foreground hover:brightness-110 transition"
+                    className="inline-flex items-center justify-center h-9 px-2.5 rounded-lg text-[11px] font-semibold bg-primary text-primary-foreground hover:brightness-110 transition whitespace-nowrap"
+                    aria-label="Log in"
                   >
-                    Login
+                    Log in
                   </Link>
                   <Link
                     to={shopRoutes.cart}
-                    className="relative p-2 rounded-lg bg-secondary"
+                    className="relative inline-flex items-center justify-center h-9 w-9 rounded-lg bg-secondary text-foreground"
                     aria-label="Cart"
                   >
-                    <ShoppingCart className="w-5 h-5" />
+                    <ShoppingCart className="w-[18px] h-[18px]" />
                     {totalItems > 0 && (
                       <span className="absolute -top-1 -right-1 bg-primary text-primary-foreground text-[10px] font-bold min-w-4 h-4 px-1 rounded-md flex items-center justify-center">
                         {totalItems}

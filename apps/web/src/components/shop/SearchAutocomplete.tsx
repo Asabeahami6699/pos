@@ -214,7 +214,7 @@ export const SearchAutocomplete: React.FC<SearchAutocompleteProps> = ({
         aria-expanded={showPanel}
         aria-controls={listId}
         aria-autocomplete="list"
-        placeholder="Search products or stores…"
+        placeholder="Search products…"
         value={searchQuery}
         onChange={(e) => {
           setSearchQuery(e.target.value);
