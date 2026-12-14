@@ -115,7 +115,7 @@ export const ShopLayout: React.FC = () => {
       {!hideShopChrome && (
         <>
           <header
-            className={`sticky top-0 mk-header safe-area-pt ${
+            className={`mk-header safe-area-pt md:sticky md:top-0 ${
               searchActive ? 'z-50' : 'z-30'
             }`}
           >
@@ -282,6 +282,7 @@ export const ShopLayout: React.FC = () => {
               </div>
             </div>
           </header>
+          <div className="mk-header-spacer" aria-hidden />
         </>
       )}
 
