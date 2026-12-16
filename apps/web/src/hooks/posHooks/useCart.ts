@@ -11,6 +11,7 @@ export interface CartPricingOptions {
 export const useCart = (
   salesType: 'retail' | 'wholesale',
   pricing: CartPricingOptions = {},
+  persistKey?: string | null,
 ) => {
   const taxRatePercent = pricing.taxRatePercent ?? 0;
   const discountsEnabled = pricing.discountsEnabled !== false;
@@ -19,6 +20,52 @@ export const useCart = (
   const [cart, setCart] = useState<CartItem[]>([]);
   const [discountPercentage, setDiscountPercentageState] = useState(0);
   const [discountAmount, setDiscountAmount] = useState(0);
+  const [hydrated, setHydrated] = useState(!persistKey);
+
+  // Restore parked cart after refresh
+  useEffect(() => {
+    if (!persistKey || typeof window === 'undefined') {
+      setHydrated(true);
+      return;
+    }
+    try {
+      const raw = localStorage.getItem(persistKey);
+      if (raw) {
+        const parsed = JSON.parse(raw) as {
+          cart?: CartItem[];
+          discountPercentage?: number;
+          discountAmount?: number;
+        };
+        if (Array.isArray(parsed.cart)) setCart(parsed.cart);
+        if (typeof parsed.discountPercentage === 'number') {
+          setDiscountPercentageState(parsed.discountPercentage);
+        }
+        if (typeof parsed.discountAmount === 'number') {
+          setDiscountAmount(parsed.discountAmount);
+        }
+      }
+    } catch {
+      /* ignore corrupt cart */
+    }
+    setHydrated(true);
+  }, [persistKey]);
+
+  // Persist cart while open
+  useEffect(() => {
+    if (!persistKey || !hydrated || typeof window === 'undefined') return;
+    try {
+      if (cart.length === 0 && !discountPercentage && !discountAmount) {
+        localStorage.removeItem(persistKey);
+      } else {
+        localStorage.setItem(
+          persistKey,
+          JSON.stringify({ cart, discountPercentage, discountAmount, salesType }),
+        );
+      }
+    } catch {
+      /* quota / private mode */
+    }
+  }, [persistKey, hydrated, cart, discountPercentage, discountAmount, salesType]);
 
   const setDiscountPercentage = useCallback(
     (value: number) => {
@@ -44,12 +91,21 @@ export const useCart = (
 
   const getProductPrice = useCallback((product: Product): number => {
     if (salesType === 'wholesale') {
-      return product.wholesale_price || product.price * 0.8;
+      // Never invent a discount — require an explicit wholesale price
+      return product.wholesale_price != null && product.wholesale_price > 0
+        ? product.wholesale_price
+        : product.price;
     }
     return product.price;
   }, [salesType]);
 
   const addToCart = useCallback((product: Product, options?: { silent?: boolean }): boolean => {
+    if (salesType === 'wholesale' && !(product.wholesale_price != null && product.wholesale_price > 0)) {
+      toast.error('No wholesale price', {
+        description: `${product.name} needs a wholesale price before selling wholesale`,
+      });
+      return false;
+    }
     if (!product.stock || product.stock <= 0) {
       toast.error('Out of Stock', {
         description: `${product.name} is currently unavailable`,
@@ -166,6 +222,13 @@ export const useCart = (
   );
 
   const clearCart = useCallback(() => {
+    if (persistKey && typeof window !== 'undefined') {
+      try {
+        localStorage.removeItem(persistKey);
+      } catch {
+        /* ignore */
+      }
+    }
     if (cart.length > 0) {
       toast.promise(
         new Promise((resolve) => {
@@ -180,8 +243,12 @@ export const useCart = (
           error: 'Failed to clear cart'
         }
       );
+    } else {
+      setCart([]);
+      setDiscountPercentageState(0);
+      setDiscountAmount(0);
     }
-  }, [cart]);
+  }, [cart, persistKey]);
 
   const calculateItemTotal = useCallback((item: CartItem): number => {
     const priceAfterDiscount = item.unitPrice * (1 - item.discount / 100);

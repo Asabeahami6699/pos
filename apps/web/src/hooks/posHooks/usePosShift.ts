@@ -15,6 +15,9 @@ function displayTotals(shift: PosShiftRecord | null): PosShiftLiveTotals | null 
     refunds: shift.refunds,
     cash_refunds: shift.cash_refunds,
     net_sales: shift.net_sales,
+    cash_from_bank: shift.cash_from_bank ?? 0,
+    cash_to_bank: shift.cash_to_bank ?? 0,
+    cash_payouts: shift.cash_payouts ?? 0,
     expected_cash: shift.expected_cash,
   };
 }
@@ -104,6 +107,30 @@ export function usePosShift(branchId: string | undefined, _userId?: string | und
     [shift?.id],
   );
 
+  const addCashMovement = useCallback(
+    async (payload: {
+      movement_type: 'from_bank' | 'to_bank' | 'payout';
+      amount: number;
+      notes?: string | null;
+    }) => {
+      if (!shift?.id) return null;
+      setBusy(true);
+      setError(null);
+      try {
+        const res = await api.addShiftCashMovement(shift.id, payload);
+        setShift(res.data);
+        return res.data;
+      } catch (e) {
+        const message = e instanceof Error ? e.message : 'Failed to record cash movement';
+        setError(message);
+        throw e;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [shift?.id],
+  );
+
   const live = displayTotals(shift);
 
   return {
@@ -116,5 +143,6 @@ export function usePosShift(branchId: string | undefined, _userId?: string | und
     refresh,
     openShift,
     closeShift,
+    addCashMovement,
   };
 }

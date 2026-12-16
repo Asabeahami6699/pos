@@ -37,6 +37,7 @@ interface ProductCardProps {
   onEdit?: () => void;
   onAllocate?: () => void;
   onRemove?: () => void;
+  onTransfer?: () => void;
   onViewHistory?: () => void;
   showBranch?: string;
   showWarehouse?: boolean;
@@ -49,6 +50,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   onEdit,
   onAllocate,
   onRemove,
+  onTransfer,
   onViewHistory,
   showBranch,
   showWarehouse = false,
@@ -109,7 +111,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     : 0;
 
   // Count available actions
-  const hasActions = onEdit || onAllocate || onRemove || onViewHistory || onDelete;
+  const hasActions = onEdit || onAllocate || onRemove || onTransfer || onViewHistory || onDelete;
   
   // Count total actions
   const actionCount = [
@@ -220,6 +222,18 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                           <span className="text-xs bg-orange-500/15 text-orange-700 px-2 py-1 rounded-full">
                             {totalStock}
                           </span>
+                        </button>
+                      )}
+
+                      {onTransfer && totalStock > 0 && (
+                        <button
+                          onClick={() => { onTransfer(); setIsMenuOpen(false); }}
+                          className="w-full px-4 py-3 text-left text-sm text-teal-700 hover:bg-teal-500/10 flex items-center gap-3 transition-colors group"
+                        >
+                          <div className="w-6 h-6 bg-teal-500/15 rounded-lg flex items-center justify-center">
+                            <ArrowRightLeft className="w-4 h-4 text-teal-700" />
+                          </div>
+                          <span className="flex-1 font-medium">Transfer to branch</span>
                         </button>
                       )}
                       

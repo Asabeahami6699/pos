@@ -460,6 +460,7 @@ const CompanyDashboard: React.FC = () => {
         ],
         subtotal: totalAmount,
         tax: taxAmount,
+        tax_rate_percent: taxRatePercent,
         total: totalAmount + taxAmount,
         issue_date: new Date().toISOString(),
         due_date: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
@@ -539,7 +540,12 @@ const CompanyDashboard: React.FC = () => {
 
       doc.text('Subtotal:', 150, finalY);
       doc.text(`₵${invoiceData.subtotal.toFixed(2)}`, 180, finalY, { align: 'right' });
-      doc.text('VAT (12%):', 150, finalY + 5);
+      {
+        const rate = Number(invoiceData.tax_rate_percent);
+        const taxLabel =
+          Number.isFinite(rate) && rate > 0 ? `Tax (${rate}%):` : 'Tax:';
+        doc.text(taxLabel, 150, finalY + 5);
+      }
       doc.text(`₵${invoiceData.tax.toFixed(2)}`, 180, finalY + 5, { align: 'right' });
 
       doc.setFontSize(12);

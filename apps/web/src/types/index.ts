@@ -37,6 +37,8 @@ export interface CartItem {
 export interface Payment {
   method: 'cash' | 'mobile_money' | 'card' | 'split';
   amount: number;
+  /** Cash portion when method is split (drawer impact) */
+  cash_amount?: number;
   reference?: string;
   notes?: string;
 }

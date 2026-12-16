@@ -12,6 +12,7 @@ export interface ProcessSaleParams {
   salesType: 'retail' | 'wholesale';
   user: User;
   selectedBranch: Branch;
+  shiftId: string;
 }
 
 export interface ProcessSaleResult {
@@ -27,9 +28,15 @@ export interface ProcessSaleResult {
 }
 
 function buildApiPayload(saleId: string, params: ProcessSaleParams) {
-  const { cart, total, customer, payment, salesType, selectedBranch } = params;
+  const { cart, total, customer, payment, salesType, selectedBranch, shiftId } = params;
   const roundedTotal = Math.round(total * 100) / 100;
   const paymentReceived = Math.round(payment.amount * 100) / 100;
+  const cashAmount =
+    payment.method === 'cash'
+      ? roundedTotal
+      : payment.method === 'split'
+        ? Math.min(roundedTotal, Math.max(0, Number(payment.cash_amount) || 0))
+        : 0;
 
   return {
     id: saleId,
@@ -43,6 +50,8 @@ function buildApiPayload(saleId: string, params: ProcessSaleParams) {
     sales_type: salesType,
     customer_name: customer.name?.trim() || null,
     customer_phone: customer.phone?.trim() || null,
+    shift_id: shiftId,
+    cash_amount: cashAmount,
     items: cart.map((item) => {
       const price = Math.round(item.unitPrice * (1 - item.discount / 100) * 100) / 100;
       const row: {

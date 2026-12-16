@@ -28,6 +28,8 @@ function isCashMethod(method: string | null | undefined): boolean {
   return String(method || '').toLowerCase() === 'cash';
 }
 
+export type CashMovementType = 'from_bank' | 'to_bank' | 'payout';
+
 type ShiftTotals = {
   sale_count: number;
   gross_sales: number;
@@ -36,8 +38,36 @@ type ShiftTotals = {
   refunds: number;
   cash_refunds: number;
   net_sales: number;
+  cash_from_bank: number;
+  cash_to_bank: number;
+  cash_payouts: number;
   expected_cash: number;
 };
+
+async function sumCashMovements(
+  supabase: ReturnType<typeof getSupabaseAdmin>,
+  shiftId: string,
+): Promise<{ cash_from_bank: number; cash_to_bank: number; cash_payouts: number }> {
+  const { data, error } = await db(supabase)
+    .from('pos_cash_movements')
+    .select('movement_type, amount')
+    .eq('shift_id', shiftId);
+
+  if (error) throw error;
+
+  let cash_from_bank = 0;
+  let cash_to_bank = 0;
+  let cash_payouts = 0;
+
+  for (const row of (data ?? []) as Array<{ movement_type: string; amount: number }>) {
+    const amount = Math.max(0, Number(row.amount) || 0);
+    if (row.movement_type === 'from_bank') cash_from_bank += amount;
+    else if (row.movement_type === 'to_bank') cash_to_bank += amount;
+    else if (row.movement_type === 'payout') cash_payouts += amount;
+  }
+
+  return { cash_from_bank, cash_to_bank, cash_payouts };
+}
 
 async function computeShiftTotals(
   supabase: ReturnType<typeof getSupabaseAdmin>,
@@ -48,42 +78,55 @@ async function computeShiftTotals(
     openedAt: string;
     closedAt?: string | null;
     openingCash: number;
+    shiftId?: string | null;
   },
 ): Promise<ShiftTotals> {
   const end = opts.closedAt || new Date().toISOString();
 
-  const { data: sales, error: salesError } = await db(supabase)
+  let salesQuery = db(supabase)
     .from('sales')
-    .select('id, total, payment_method')
+    .select('id, total, payment_method, cash_amount, shift_id')
     .eq('company_id', opts.companyId)
-    .eq('branch_id', opts.branchId)
-    .eq('salesperson_id', opts.userId)
-    .gte('created_at', opts.openedAt)
-    .lte('created_at', end);
+    .eq('branch_id', opts.branchId);
 
+  if (opts.shiftId) {
+    salesQuery = salesQuery.eq('shift_id', opts.shiftId);
+  } else {
+    salesQuery = salesQuery
+      .eq('salesperson_id', opts.userId)
+      .gte('created_at', opts.openedAt)
+      .lte('created_at', end);
+  }
+
+  const { data: sales, error: salesError } = await salesQuery;
   if (salesError) throw salesError;
 
   const saleRows = (sales ?? []) as Array<{
     id: string;
     total: number;
     payment_method: string;
+    cash_amount: number | null;
+    shift_id: string | null;
   }>;
 
   let gross = 0;
   let cashSales = 0;
   let nonCashSales = 0;
   const saleIds = saleRows.map((s) => s.id);
-  const cashSaleIds = new Set<string>();
+  const saleCashById = new Map<string, number>();
 
   for (const sale of saleRows) {
     const total = Number(sale.total) || 0;
     gross += total;
-    if (isCashMethod(sale.payment_method)) {
-      cashSales += total;
-      cashSaleIds.add(sale.id);
-    } else {
-      nonCashSales += total;
+    let cashPart = 0;
+    if (sale.cash_amount != null && Number.isFinite(Number(sale.cash_amount))) {
+      cashPart = Math.max(0, Math.min(total, Number(sale.cash_amount)));
+    } else if (isCashMethod(sale.payment_method)) {
+      cashPart = total;
     }
+    cashSales += cashPart;
+    nonCashSales += Math.max(0, total - cashPart);
+    saleCashById.set(sale.id, cashPart);
   }
 
   let refunds = 0;
@@ -92,7 +135,7 @@ async function computeShiftTotals(
   if (saleIds.length > 0) {
     const { data: returns, error: returnsError } = await db(supabase)
       .from('returns')
-      .select('sale_id, total_refund, status')
+      .select('sale_id, total_refund, status, refund_method')
       .eq('company_id', opts.companyId)
       .eq('branch_id', opts.branchId)
       .in('sale_id', saleIds)
@@ -104,15 +147,36 @@ async function computeShiftTotals(
       sale_id: string;
       total_refund: number;
       status: string;
+      refund_method: string | null;
     }>) {
       const amount = Number(ret.total_refund) || 0;
       refunds += amount;
-      if (cashSaleIds.has(ret.sale_id)) cashRefunds += amount;
+      const method = String(ret.refund_method || 'original').toLowerCase();
+      if (method === 'cash') {
+        cashRefunds += amount;
+      } else if (method === 'original' || !ret.refund_method) {
+        const saleCash = saleCashById.get(ret.sale_id) || 0;
+        const sale = saleRows.find((s) => s.id === ret.sale_id);
+        const saleTotal = Number(sale?.total) || 0;
+        if (saleTotal > 0 && saleCash > 0) {
+          cashRefunds += amount * (saleCash / saleTotal);
+        }
+      }
     }
   }
 
+  const movements = opts.shiftId
+    ? await sumCashMovements(supabase, opts.shiftId)
+    : { cash_from_bank: 0, cash_to_bank: 0, cash_payouts: 0 };
+
   const openingCash = Math.max(0, Number(opts.openingCash) || 0);
-  const expectedCash = openingCash + cashSales - cashRefunds;
+  const expectedCash =
+    openingCash +
+    cashSales -
+    cashRefunds +
+    movements.cash_from_bank -
+    movements.cash_to_bank -
+    movements.cash_payouts;
 
   return {
     sale_count: saleRows.length,
@@ -122,7 +186,26 @@ async function computeShiftTotals(
     refunds,
     cash_refunds: cashRefunds,
     net_sales: gross - refunds,
+    cash_from_bank: movements.cash_from_bank,
+    cash_to_bank: movements.cash_to_bank,
+    cash_payouts: movements.cash_payouts,
     expected_cash: expectedCash,
+  };
+}
+
+function emptyLiveTotals(openingCash = 0): ShiftTotals {
+  return {
+    sale_count: 0,
+    gross_sales: 0,
+    cash_sales: 0,
+    non_cash_sales: 0,
+    refunds: 0,
+    cash_refunds: 0,
+    net_sales: 0,
+    cash_from_bank: 0,
+    cash_to_bank: 0,
+    cash_payouts: 0,
+    expected_cash: openingCash,
   };
 }
 
@@ -142,6 +225,9 @@ function mapShift(row: Record<string, unknown>) {
     refunds: Number(row.refunds) || 0,
     cash_refunds: Number(row.cash_refunds) || 0,
     net_sales: Number(row.net_sales) || 0,
+    cash_from_bank: Number(row.cash_from_bank) || 0,
+    cash_to_bank: Number(row.cash_to_bank) || 0,
+    cash_payouts: Number(row.cash_payouts) || 0,
     expected_cash: Number(row.expected_cash) || 0,
     counted_cash:
       row.counted_cash === null || row.counted_cash === undefined
@@ -195,6 +281,7 @@ shiftsRouter.get(
         userId,
         openedAt: data.opened_at,
         openingCash: Number(data.opening_cash) || 0,
+        shiftId: data.id as string,
       });
 
       return res.json({
@@ -278,16 +365,7 @@ shiftsRouter.post(
         success: true,
         data: {
           ...mapShift(data),
-          live: {
-            sale_count: 0,
-            gross_sales: 0,
-            cash_sales: 0,
-            non_cash_sales: 0,
-            refunds: 0,
-            cash_refunds: 0,
-            net_sales: 0,
-            expected_cash: opening_cash,
-          },
+          live: emptyLiveTotals(opening_cash),
         },
       });
     } catch (error) {
@@ -350,6 +428,7 @@ shiftsRouter.post(
         openedAt: shift.opened_at,
         closedAt,
         openingCash: Number(shift.opening_cash) || 0,
+        shiftId,
       });
 
       const counted =
@@ -369,6 +448,9 @@ shiftsRouter.post(
           refunds: totals.refunds,
           cash_refunds: totals.cash_refunds,
           net_sales: totals.net_sales,
+          cash_from_bank: totals.cash_from_bank,
+          cash_to_bank: totals.cash_to_bank,
+          cash_payouts: totals.cash_payouts,
           expected_cash: totals.expected_cash,
           counted_cash: counted,
           variance,
@@ -386,6 +468,98 @@ shiftsRouter.post(
       return res.status(500).json({
         success: false,
         error: getErrorMessage(error, 'Failed to close shift'),
+      });
+    }
+  },
+);
+
+const movementSchema = z.object({
+  movement_type: z.enum(['from_bank', 'to_bank', 'payout']),
+  amount: z.number().positive(),
+  notes: z.string().max(300).optional().nullable(),
+});
+
+/** Record cash from bank / to bank / payout on an open shift */
+shiftsRouter.post(
+  '/:shiftId/movements',
+  requireAuth,
+  requireRole('salesperson', 'company_admin'),
+  requireActiveSubscription,
+  async (req: AuthenticatedRequest, res) => {
+    const companyId = req.companyId;
+    const userId = req.userId;
+    if (!companyId || !userId) {
+      return res.status(403).json({ success: false, error: 'Profile required' });
+    }
+
+    const shiftId = String(req.params.shiftId);
+    const parsed = movementSchema.safeParse(req.body ?? {});
+    if (!parsed.success) {
+      return res.status(400).json({ success: false, error: 'Invalid cash movement' });
+    }
+
+    try {
+      const supabase = getSupabaseAdmin();
+      const { data: shift, error: fetchError } = await db(supabase)
+        .from('pos_shifts')
+        .select('*')
+        .eq('id', shiftId)
+        .eq('company_id', companyId)
+        .maybeSingle();
+
+      if (fetchError) throw fetchError;
+      if (!shift) {
+        return res.status(404).json({ success: false, error: 'Shift not found' });
+      }
+      if (shift.user_id !== userId && req.userRole !== 'company_admin') {
+        return res.status(403).json({ success: false, error: 'Not your shift' });
+      }
+      if (shift.closed_at) {
+        return res.status(400).json({ success: false, error: 'Shift already closed' });
+      }
+
+      const amount = Number(parsed.data.amount);
+      const { error: insertError } = await db(supabase).from('pos_cash_movements').insert({
+        company_id: companyId,
+        branch_id: shift.branch_id,
+        shift_id: shiftId,
+        user_id: userId,
+        movement_type: parsed.data.movement_type,
+        amount,
+        notes: parsed.data.notes?.trim() || null,
+      });
+
+      if (insertError) throw insertError;
+
+      const totals = await computeShiftTotals(supabase, {
+        companyId,
+        branchId: shift.branch_id,
+        userId: shift.user_id,
+        openedAt: shift.opened_at,
+        openingCash: Number(shift.opening_cash) || 0,
+        shiftId,
+      });
+
+      // Keep shift row in sync for live admin views
+      await db(supabase)
+        .from('pos_shifts')
+        .update({
+          cash_from_bank: totals.cash_from_bank,
+          cash_to_bank: totals.cash_to_bank,
+          cash_payouts: totals.cash_payouts,
+          expected_cash: totals.expected_cash,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', shiftId);
+
+      return res.json({
+        success: true,
+        data: { ...mapShift({ ...shift, ...totals }), live: totals },
+      });
+    } catch (error) {
+      return res.status(500).json({
+        success: false,
+        error: getErrorMessage(error, 'Failed to record cash movement'),
       });
     }
   },
@@ -444,6 +618,7 @@ shiftsRouter.get(
               userId: shift.user_id,
               openedAt: shift.opened_at,
               openingCash: shift.opening_cash,
+              shiftId: shift.id,
             });
             return {
               ...shift,
@@ -454,6 +629,9 @@ shiftsRouter.get(
               refunds: live.refunds,
               cash_refunds: live.cash_refunds,
               net_sales: live.net_sales,
+              cash_from_bank: live.cash_from_bank,
+              cash_to_bank: live.cash_to_bank,
+              cash_payouts: live.cash_payouts,
               expected_cash: live.expected_cash,
             };
           } catch {
@@ -472,6 +650,9 @@ shiftsRouter.get(
         cash_sales: number;
         refunds: number;
         cash_refunds: number;
+        cash_from_bank: number;
+        cash_to_bank: number;
+        cash_payouts: number;
         net_sales: number;
         expected_cash: number;
         counted_cash: number | null;
@@ -494,6 +675,9 @@ shiftsRouter.get(
           cash_sales: 0,
           refunds: 0,
           cash_refunds: 0,
+          cash_from_bank: 0,
+          cash_to_bank: 0,
+          cash_payouts: 0,
           net_sales: 0,
           expected_cash: 0,
           counted_cash: 0,
@@ -506,6 +690,9 @@ shiftsRouter.get(
         agg.cash_sales += s.cash_sales;
         agg.refunds += s.refunds;
         agg.cash_refunds += s.cash_refunds;
+        agg.cash_from_bank += s.cash_from_bank;
+        agg.cash_to_bank += s.cash_to_bank;
+        agg.cash_payouts += s.cash_payouts;
         agg.net_sales += s.net_sales;
         agg.expected_cash += s.expected_cash;
         if (s.counted_cash !== null) {

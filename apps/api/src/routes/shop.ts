@@ -2215,3 +2215,26 @@ shopRouter.post(
     }
   },
 );
+
+/** Release expired checkout holds — call from cron / scheduler */
+shopRouter.post(
+  '/reservations/cleanup',
+  requireAuth,
+  requireRole('company_admin', 'super_admin'),
+  async (_req: AuthenticatedRequest, res) => {
+    try {
+      const supabase = getSupabaseAdmin();
+      const { data, error } = await db(supabase).rpc('cleanup_expired_reservations');
+      if (error) throw error;
+      return res.json({
+        success: true,
+        data: { deleted: typeof data === 'number' ? data : Number(data) || 0 },
+      });
+    } catch (error) {
+      return res.status(500).json({
+        success: false,
+        error: error instanceof Error ? error.message : 'Cleanup failed',
+      });
+    }
+  },
+);

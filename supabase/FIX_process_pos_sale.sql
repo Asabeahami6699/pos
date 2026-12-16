@@ -1,5 +1,13 @@
 -- FIX: Fast transactional POS sale RPC (idempotent by sale id)
--- Run in Supabase → SQL Editor (CREATE OR REPLACE is safe to re-run)
+-- Adds optional shift_id + cash_amount for drawer math
+-- Run in Supabase → SQL Editor (safe to re-run)
+
+DROP FUNCTION IF EXISTS public.process_pos_sale(
+  UUID, UUID, UUID, UUID, NUMERIC, TEXT, NUMERIC, NUMERIC, TEXT, TEXT, TEXT, TEXT, JSONB, TIMESTAMPTZ
+);
+DROP FUNCTION IF EXISTS public.process_pos_sale(
+  UUID, UUID, UUID, UUID, NUMERIC, TEXT, NUMERIC, NUMERIC, TEXT, TEXT, TEXT, TEXT, JSONB, TIMESTAMPTZ, UUID, NUMERIC
+);
 
 CREATE OR REPLACE FUNCTION public.process_pos_sale(
   p_id UUID,
@@ -15,7 +23,9 @@ CREATE OR REPLACE FUNCTION public.process_pos_sale(
   p_customer_name TEXT,
   p_customer_phone TEXT,
   p_items JSONB,
-  p_created_at TIMESTAMPTZ DEFAULT now()
+  p_created_at TIMESTAMPTZ DEFAULT now(),
+  p_shift_id UUID DEFAULT NULL,
+  p_cash_amount NUMERIC DEFAULT NULL
 )
 RETURNS JSONB
 LANGUAGE plpgsql
@@ -30,8 +40,8 @@ DECLARE
   v_available INTEGER;
   v_sale JSONB;
   v_branch_company UUID;
+  v_cash_amount NUMERIC;
 BEGIN
-  -- Fast idempotency check
   SELECT to_jsonb(s) INTO v_existing
   FROM public.sales s
   WHERE s.id = p_id;
@@ -48,7 +58,19 @@ BEGIN
     RAISE EXCEPTION 'Invalid branch for company';
   END IF;
 
-  -- Single pass: lock stock, validate, deduct, and stage sale_items
+  IF p_shift_id IS NOT NULL THEN
+    IF NOT EXISTS (
+      SELECT 1 FROM public.pos_shifts
+      WHERE id = p_shift_id
+        AND company_id = p_company_id
+        AND branch_id = p_branch_id
+        AND user_id = p_salesperson_id
+        AND closed_at IS NULL
+    ) THEN
+      RAISE EXCEPTION 'OPEN_SHIFT_REQUIRED';
+    END IF;
+  END IF;
+
   FOR v_item IN SELECT * FROM jsonb_array_elements(p_items)
   LOOP
     v_product_id := (v_item->>'product_id')::UUID;
@@ -80,18 +102,25 @@ BEGIN
     WHERE branch_id = p_branch_id AND product_id = v_product_id;
   END LOOP;
 
+  v_cash_amount := CASE
+    WHEN p_payment_method = 'cash' THEN p_total
+    WHEN p_payment_method = 'split' THEN COALESCE(p_cash_amount, 0)
+    ELSE COALESCE(p_cash_amount, 0)
+  END;
+
   INSERT INTO public.sales (
     id, company_id, branch_id, salesperson_id,
     total, payment_method, payment_received, change_given, payment_notes,
-    sales_type, customer_name, customer_phone, created_at
+    sales_type, customer_name, customer_phone, created_at,
+    shift_id, cash_amount
   ) VALUES (
     p_id, p_company_id, p_branch_id, p_salesperson_id,
     p_total, p_payment_method, p_payment_received, p_change_given, p_payment_notes,
-    p_sales_type, p_customer_name, p_customer_phone, p_created_at
+    p_sales_type, p_customer_name, p_customer_phone, p_created_at,
+    p_shift_id, v_cash_amount
   )
   RETURNING to_jsonb(sales.*) INTO v_sale;
 
-  -- Bulk insert sale lines from JSON (one statement, no N round trips)
   INSERT INTO public.sale_items (
     sale_id, product_id, quantity, price, original_price, wholesale_price, sales_type
   )
@@ -110,5 +139,5 @@ END;
 $$;
 
 GRANT EXECUTE ON FUNCTION public.process_pos_sale(
-  UUID, UUID, UUID, UUID, NUMERIC, TEXT, NUMERIC, NUMERIC, TEXT, TEXT, TEXT, TEXT, JSONB, TIMESTAMPTZ
+  UUID, UUID, UUID, UUID, NUMERIC, TEXT, NUMERIC, NUMERIC, TEXT, TEXT, TEXT, TEXT, JSONB, TIMESTAMPTZ, UUID, NUMERIC
 ) TO service_role;

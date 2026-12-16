@@ -17,6 +17,8 @@ interface ReceiptModalProps {
   onSave?: () => void;
   taxRatePercent?: number;
   discountTotal?: number;
+  receiptNumber?: string;
+  saleDate?: string;
 }
 
 export const ReceiptModal: React.FC<ReceiptModalProps> = ({
@@ -32,6 +34,8 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
   onSave,
   taxRatePercent = 0,
   discountTotal = 0,
+  receiptNumber,
+  saleDate,
 }) => {
   const handlePrint = () => {
     if (onPrint) {
@@ -106,6 +110,8 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
               subtotal={subtotal}
               tax={tax}
               taxRatePercent={taxRatePercent}
+              receiptNumber={receiptNumber}
+              saleDate={saleDate}
               onPrint={onPrint}
               onSave={onSave}
             />

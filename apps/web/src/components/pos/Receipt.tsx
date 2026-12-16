@@ -35,6 +35,9 @@ interface ReceiptProps {
   tax?: number;
   /** Used only when `tax` is not passed. Default 0 (no surprise VAT). */
   taxRatePercent?: number;
+  /** Stable receipt id (prefer sale UUID). Avoids new number on every reprint. */
+  receiptNumber?: string;
+  saleDate?: string | Date;
   onPrint?: () => void;
   onSave?: () => void;
 }
@@ -49,12 +52,17 @@ export const Receipt: React.FC<ReceiptProps> = ({
   subtotal: propSubtotal,
   tax: propTax,
   taxRatePercent = 0,
+  receiptNumber: receiptNumberProp,
+  saleDate,
   onPrint,
   onSave
 }) => {
   const receiptRef = useRef<HTMLDivElement>(null);
-  const receiptNumber = `REC-${Date.now().toString().slice(-8)}`;
-  const date = new Date().toLocaleString();
+  const receiptNumber =
+    receiptNumberProp || `REC-${Date.now().toString().slice(-8)}`;
+  const date = saleDate
+    ? new Date(saleDate).toLocaleString()
+    : new Date().toLocaleString();
   
   // Calculate totals if not provided
   const subtotal = propSubtotal || sale.reduce((sum, item) => 

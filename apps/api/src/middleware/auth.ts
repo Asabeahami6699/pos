@@ -48,19 +48,6 @@ function readActingCompanyHeader(req: Request): string | null {
   return UUID_RE.test(trimmed) ? trimmed : null;
 }
 
-function decodeJwtPayload(token: string): { sub?: string; email?: string; exp?: number } | null {
-  try {
-    const parts = token.split('.');
-    if (parts.length < 2) return null;
-    const json = Buffer.from(parts[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString(
-      'utf8',
-    );
-    return JSON.parse(json) as { sub?: string; email?: string; exp?: number };
-  } catch {
-    return null;
-  }
-}
-
 export async function requireAuth(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   const header = req.headers.authorization;
   const token = header?.startsWith('Bearer ') ? header.slice(7) : null;
@@ -86,53 +73,31 @@ export async function requireAuth(req: AuthenticatedRequest, res: Response, next
       companyId = cached.companyId;
     } else {
       const supabase = getSupabaseAdmin();
-      const payload = decodeJwtPayload(token);
-      const jwtSub = typeof payload?.sub === 'string' ? payload.sub : null;
-      const jwtExpMs = typeof payload?.exp === 'number' ? payload.exp * 1000 : 0;
+      // Always verify signature via Auth API — never trust an unsigned JWT payload
+      const {
+        data: { user },
+        error,
+      } = await supabase.auth.getUser(token);
 
-      // Fast path: decode JWT locally + profile lookup (skips Auth getUser network round-trip)
-      if (jwtSub && jwtExpMs > now) {
-        const { data: profile, error: profileError } = await supabase
-          .from('users')
-          .select('role, company_id')
-          .eq('id', jwtSub)
-          .single();
-
-        if (profileError || !profile) {
-          return res.status(403).json({ success: false, error: 'User profile not found' });
-        }
-
-        userId = jwtSub;
-        userEmail = typeof payload?.email === 'string' ? payload.email : undefined;
-        userRole = profile.role as UserRole;
-        companyId = profile.company_id;
-      } else {
-        // Fallback: validate with Auth API (expired payload / opaque token)
-        const {
-          data: { user },
-          error,
-        } = await supabase.auth.getUser(token);
-
-        if (error || !user) {
-          authCache.delete(cacheKey);
-          return res.status(401).json({ success: false, error: 'Invalid or expired token' });
-        }
-
-        const { data: profile, error: profileError } = await supabase
-          .from('users')
-          .select('role, company_id')
-          .eq('id', user.id)
-          .single();
-
-        if (profileError || !profile) {
-          return res.status(403).json({ success: false, error: 'User profile not found' });
-        }
-
-        userId = user.id;
-        userEmail = user.email ?? undefined;
-        userRole = profile.role as UserRole;
-        companyId = profile.company_id;
+      if (error || !user) {
+        authCache.delete(cacheKey);
+        return res.status(401).json({ success: false, error: 'Invalid or expired token' });
       }
+
+      const { data: profile, error: profileError } = await supabase
+        .from('users')
+        .select('role, company_id')
+        .eq('id', user.id)
+        .single();
+
+      if (profileError || !profile) {
+        return res.status(403).json({ success: false, error: 'User profile not found' });
+      }
+
+      userId = user.id;
+      userEmail = user.email ?? undefined;
+      userRole = profile.role as UserRole;
+      companyId = profile.company_id;
 
       authCache.set(cacheKey, {
         userId,

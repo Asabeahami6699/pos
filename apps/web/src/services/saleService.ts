@@ -113,13 +113,15 @@ export const saleService = {
     items,
     reason,
     user,
-    selectedBranch
+    selectedBranch,
+    refundMethod = 'original',
   }: {
     saleId: string;
     items: any[];
     reason: string;
     user: User;
     selectedBranch: Branch;
+    refundMethod?: 'cash' | 'mobile_money' | 'card' | 'original';
   }) {
     const { data: sale, error: saleError } = await supabase
       .from('sales')
@@ -136,6 +138,7 @@ export const saleService = {
       company_id: selectedBranch.company_id,
       reason,
       sales_type: (sale.sales_type as 'retail' | 'wholesale') || 'retail',
+      refund_method: refundMethod,
       items: items.map((item) => ({
         product_id: item.product_id,
         quantity: item.quantity,

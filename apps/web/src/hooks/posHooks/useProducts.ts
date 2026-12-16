@@ -277,7 +277,9 @@ export const useProducts = (selectedBranch: Branch | null, salesType: 'retail' |
 
   const getProductPrice = useCallback((product: Product): number => {
     if (salesType === 'wholesale') {
-      return product.wholesale_price || product.price * 0.8;
+      return product.wholesale_price != null && product.wholesale_price > 0
+        ? product.wholesale_price
+        : product.price;
     }
     return product.price;
   }, [salesType]);

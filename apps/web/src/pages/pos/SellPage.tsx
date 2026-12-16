@@ -72,7 +72,8 @@ import type {
   RestockFilters,
   Sale,
   Branch,
-  RestockRequest
+  RestockRequest,
+  CartItem,
 } from '../../types/index.ts';
 
 // Utils
@@ -95,6 +96,12 @@ const SellPage: React.FC = () => {
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [showReturnModal, setShowReturnModal] = useState(false);
   const [showReceipt, setShowReceipt] = useState(false);
+  const [lastSaleMeta, setLastSaleMeta] = useState<{
+    id: string;
+    created_at: string;
+  } | null>(null);
+  const [reprintCart, setReprintCart] = useState<CartItem[] | null>(null);
+  const [reprintTotal, setReprintTotal] = useState<number | null>(null);
   const [showCustomerModal, setShowCustomerModal] = useState(false);
   const [showSalesTypeModal, setShowSalesTypeModal] = useState(false);
   const [showRestockRequestModal, setShowRestockRequestModal] = useState(false);
@@ -168,11 +175,17 @@ const SellPage: React.FC = () => {
     calculateTotal,
     calculateItemTotal,
     getProductPrice
-  } = useCart(salesType, {
-    taxRatePercent: posSettings.taxRatePercent,
-    discountsEnabled: posSettings.discountsEnabled,
-    maxDiscountPercent: posSettings.maxDiscountPercent,
-  });
+  } = useCart(
+    salesType,
+    {
+      taxRatePercent: posSettings.taxRatePercent,
+      discountsEnabled: posSettings.discountsEnabled,
+      maxDiscountPercent: posSettings.maxDiscountPercent,
+    },
+    selectedBranch && user
+      ? `pos-cart:${selectedBranch.id}:${user.id}`
+      : null,
+  );
 
   const supportTel = buildSupportTel(posSettings.supportPhone);
 
@@ -204,6 +217,7 @@ const SellPage: React.FC = () => {
     refresh: refreshShift,
     openShift,
     closeShift,
+    addCashMovement,
   } = usePosShift(selectedBranch?.id, user?.id);
 
   // UPDATED: Now includes invoice functions
@@ -319,7 +333,13 @@ const SellPage: React.FC = () => {
   // Handlers
   const handlePayment = async (payment: Payment) => {
     if (!selectedBranch || !user) return;
-    
+    if (!posShift?.id) {
+      toast.error('Open a shift first', {
+        description: 'Start your till before taking payments',
+      });
+      return;
+    }
+
     setSubmitting(true);
     const toastId = toast.loading('Processing payment...');
     
@@ -331,7 +351,8 @@ const SellPage: React.FC = () => {
         payment,
         salesType,
         user,
-        selectedBranch
+        selectedBranch,
+        shiftId: posShift.id,
       });
 
       if (sale.pendingSync) {
@@ -358,6 +379,9 @@ const SellPage: React.FC = () => {
       }
 
       setShowPaymentModal(false);
+      setLastSaleMeta({ id: sale.id, created_at: sale.created_at });
+      setReprintCart(null);
+      setReprintTotal(null);
       setShowReceipt(true);
       void refreshShift();
       
@@ -372,10 +396,52 @@ const SellPage: React.FC = () => {
     }
   };
 
+  const handleReprintSale = async (sale: Sale) => {
+    try {
+      let items = sale.sale_items;
+      if (!items?.length) {
+        const { data } = await supabase
+          .from('sale_items')
+          .select('*, products(id, name, sku, price, wholesale_price)')
+          .eq('sale_id', sale.id);
+        items = data || [];
+      }
+      const cartItems: CartItem[] = (items || []).map((item: any) => ({
+        product: {
+          id: item.product_id,
+          name: item.products?.name || 'Item',
+          sku: item.products?.sku || '',
+          price: Number(item.products?.price ?? item.price) || 0,
+          wholesale_price: item.products?.wholesale_price ?? null,
+          stock: 0,
+          category: '',
+          company_id: sale.company_id,
+        },
+        quantity: item.quantity,
+        unitPrice: Number(item.price) || 0,
+        discount: 0,
+      }));
+      setReprintCart(cartItems);
+      setReprintTotal(Number(sale.total) || 0);
+      setLastSaleMeta({ id: sale.id, created_at: sale.created_at });
+      setCustomer({
+        name: sale.customer_name || '',
+        phone: sale.customer_phone || undefined,
+      });
+      setShowSaleDetailsModal(false);
+      setShowReceipt(true);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Could not load receipt');
+    }
+  };
+
   const resetForNextSale = () => {
     clearCart();
     setCustomer({ name: '' });
     setShowReceipt(false);
+    setReprintCart(null);
+    setReprintTotal(null);
+    setLastSaleMeta(null);
     if (selectedBranch) {
       if (online) {
         fetchProductsForBranch(selectedBranch.id);
@@ -386,7 +452,12 @@ const SellPage: React.FC = () => {
     }
   };
 
-  const handleReturn = async (saleId: string, items: any[], reason: string) => {
+  const handleReturn = async (
+    saleId: string,
+    items: any[],
+    reason: string,
+    refundMethod: 'cash' | 'mobile_money' | 'card' | 'original' = 'original',
+  ) => {
     if (!selectedBranch || !user) return;
     
     const toastId = toast.loading('Processing return...');
@@ -397,8 +468,10 @@ const SellPage: React.FC = () => {
         items,
         reason,
         user,
-        selectedBranch
+        selectedBranch,
+        refundMethod,
       });
+      void refreshShift();
 
       toast.success('Return Processed', {
         description: `Refund: ₵${returnRecord.total_refund.toFixed(2)} for ${items.length} items. Stock has been updated.`,
@@ -812,7 +885,15 @@ const SellPage: React.FC = () => {
     setDiscountAmount,
     setShowCustomerModal,
     setShowPaymentModal: (show: boolean) => {
-      if (show) setShowMobileCart(false);
+      if (show) {
+        if (!posShift?.id) {
+          toast.error('Open a shift first', {
+            description: 'Start your till before taking payments',
+          });
+          return;
+        }
+        setShowMobileCart(false);
+      }
       setShowPaymentModal(show);
     },
     removeFromCart,
@@ -942,6 +1023,7 @@ const SellPage: React.FC = () => {
           busy={shiftBusy}
           onOpen={openShift}
           onClose={closeShift}
+          onCashMovement={addCashMovement}
           onRefreshLive={() => void refreshShift()}
         />
 
@@ -1009,6 +1091,7 @@ const SellPage: React.FC = () => {
                 busy={shiftBusy}
                 onOpen={openShift}
                 onClose={closeShift}
+                onCashMovement={addCashMovement}
                 onRefreshLive={() => void refreshShift()}
               />
             </div>
@@ -1273,6 +1356,7 @@ const SellPage: React.FC = () => {
           setSelectedSale(null);
         }}
         supabase={supabase}
+        onReprint={(sale) => void handleReprintSale(sale)}
       />
 
       {/* Invoice Delivery Modal */}
@@ -1298,14 +1382,20 @@ const SellPage: React.FC = () => {
       {/* Receipt Modal */}
       {showReceipt && (
         <ReceiptModal
-          cart={cart}
-          total={calculateTotal()}
+          cart={reprintCart ?? cart}
+          total={reprintTotal ?? calculateTotal()}
           customer={customer}
           salesType={salesType}
           branch={selectedBranch}
           salesperson={user}
           taxRatePercent={taxRatePercent}
-          discountTotal={calculateTotalDiscount()}
+          discountTotal={reprintCart ? 0 : calculateTotalDiscount()}
+          receiptNumber={
+            lastSaleMeta
+              ? `REC-${lastSaleMeta.id.replace(/-/g, '').slice(0, 8).toUpperCase()}`
+              : undefined
+          }
+          saleDate={lastSaleMeta?.created_at}
           onClose={() => setShowReceipt(false)}
           onNewSale={resetForNextSale}
           onPrint={() => {

@@ -9,6 +9,7 @@ import { staffRouter } from './routes/staff.js';
 import { healthRouter } from './routes/health.js';
 import { salesRouter } from './routes/sales.js';
 import { shiftsRouter } from './routes/shifts.js';
+import { inventoryRouter } from './routes/inventory.js';
 import { shopRouter } from './routes/shop.js';
 import { marketplaceFeaturesRouter } from './routes/marketplaceFeatures.js';
 import { imageSearchRouter } from './routes/imageSearch.js';
@@ -73,6 +74,7 @@ app.use('/api/companies', companySettingsRouter);
 app.use('/api/staff', staffRouter);
 app.use('/api/sales', salesRouter);
 app.use('/api/shifts', shiftsRouter);
+app.use('/api/inventory', inventoryRouter);
 app.use('/api/shop/orders', checkoutLimiter);
 app.use('/api/shop/payments', checkoutLimiter);
 app.use('/api/shop', shopRouter);
@@ -96,3 +98,18 @@ app.use((_req, res) => {
 app.listen(port, () => {
   console.log(`POS Inventory API running on http://localhost:${port}`);
 });
+
+// Best-effort reservation TTL cleanup every 15 minutes
+const RESERVATION_CLEANUP_MS = 15 * 60 * 1000;
+setInterval(() => {
+  void (async () => {
+    try {
+      const { getSupabaseAdmin } = await import('./lib/supabase.js');
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { error } = await (getSupabaseAdmin() as any).rpc('cleanup_expired_reservations');
+      if (error) console.warn('Reservation cleanup:', error.message);
+    } catch (err) {
+      console.warn('Reservation cleanup failed', err);
+    }
+  })();
+}, RESERVATION_CLEANUP_MS).unref?.();

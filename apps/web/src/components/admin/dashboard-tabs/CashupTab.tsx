@@ -156,6 +156,9 @@ export const CashupTab: React.FC<CashupTabProps> = ({ companyId, branches = [] }
       opening: byBranch.reduce((s, b) => s + b.opening_cash, 0),
       sales: byBranch.reduce((s, b) => s + b.net_sales, 0),
       refunds: byBranch.reduce((s, b) => s + b.refunds, 0),
+      fromBank: byBranch.reduce((s, b) => s + (b.cash_from_bank ?? 0), 0),
+      toBank: byBranch.reduce((s, b) => s + (b.cash_to_bank ?? 0), 0),
+      payouts: byBranch.reduce((s, b) => s + (b.cash_payouts ?? 0), 0),
       expected: byBranch.reduce((s, b) => s + b.expected_cash, 0),
       openCount,
       closedCount,
@@ -204,6 +207,61 @@ export const CashupTab: React.FC<CashupTabProps> = ({ companyId, branches = [] }
               type="button"
               variant="outline"
               size="sm"
+              onClick={() => {
+                const rows = [
+                  [
+                    'Person',
+                    'Branch',
+                    'Opened',
+                    'Closed',
+                    'Opening',
+                    'Cash sales',
+                    'From bank',
+                    'To bank',
+                    'Payouts',
+                    'Refunds',
+                    'Expected',
+                    'Counted',
+                    'Variance',
+                  ],
+                  ...shifts.map((s) => [
+                    s.users?.full_name || s.user_id.slice(0, 8),
+                    s.branches?.name || s.branch_id.slice(0, 8),
+                    s.opened_at,
+                    s.closed_at || '',
+                    String(s.opening_cash),
+                    String(s.cash_sales),
+                    String(s.cash_from_bank ?? 0),
+                    String(s.cash_to_bank ?? 0),
+                    String(s.cash_payouts ?? 0),
+                    String(s.refunds),
+                    String(s.expected_cash),
+                    s.counted_cash == null ? '' : String(s.counted_cash),
+                    s.variance == null ? '' : String(s.variance),
+                  ]),
+                ];
+                const csv = rows
+                  .map((r) =>
+                    r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(','),
+                  )
+                  .join('\n');
+                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `cashup-${date}.csv`;
+                a.click();
+                URL.revokeObjectURL(url);
+              }}
+              disabled={loading || shifts.length === 0}
+              className="h-9 min-h-9 shrink-0 px-3"
+            >
+              Export CSV
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
               onClick={() => void load()}
               disabled={loading}
               className="h-9 min-h-9 shrink-0 px-3"
@@ -229,7 +287,7 @@ export const CashupTab: React.FC<CashupTabProps> = ({ companyId, branches = [] }
               {loading && shifts.length === 0 ? '…' : money(totals.expected)}
             </p>
             <p className="text-sm text-white/80 mt-1.5">
-              Opening {money(totals.opening)} + cash sales − cash refunds
+              Opening + cash sales − refunds + from bank − to bank − payouts
             </p>
           </div>
           <div className="flex flex-wrap gap-2 text-xs">
@@ -309,7 +367,9 @@ export const CashupTab: React.FC<CashupTabProps> = ({ companyId, branches = [] }
           </button>
         </div>
         <p className="text-[11px] text-muted-foreground">
-          Expected = opening + cash sales − cash refunds
+          Expected = opening + cash sales − refunds + from bank − to bank − payouts
+          {(totals.fromBank > 0 || totals.toBank > 0 || totals.payouts > 0) &&
+            ` · Bank in ${money(totals.fromBank)} · out ${money(totals.toBank + totals.payouts)}`}
         </p>
       </div>
 
@@ -399,7 +459,7 @@ export const CashupTab: React.FC<CashupTabProps> = ({ companyId, branches = [] }
                   </span>
                 </div>
 
-                <div className="p-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                <div className="p-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
                   <Metric label="Opening" value={money(s.opening_cash)} />
                   <Metric
                     label="Sales"
@@ -407,6 +467,11 @@ export const CashupTab: React.FC<CashupTabProps> = ({ companyId, branches = [] }
                   />
                   <Metric label="Cash sales" value={money(s.cash_sales)} />
                   <Metric label="Refunds" value={money(s.refunds)} />
+                  <Metric label="From bank" value={money(s.cash_from_bank ?? 0)} />
+                  <Metric
+                    label="To bank / payouts"
+                    value={money((s.cash_to_bank ?? 0) + (s.cash_payouts ?? 0))}
+                  />
                   <Metric label="Expected" value={money(s.expected_cash)} emphasize />
                   <Metric
                     label={s.counted_cash == null ? 'Variance' : 'Counted / var'}

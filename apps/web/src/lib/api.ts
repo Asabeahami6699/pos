@@ -132,6 +132,22 @@ export const api = {
       body: JSON.stringify(payload ?? {}),
     }),
 
+  addShiftCashMovement: (
+    shiftId: string,
+    payload: {
+      movement_type: 'from_bank' | 'to_bank' | 'payout';
+      amount: number;
+      notes?: string | null;
+    },
+  ) =>
+    apiFetch<{ success: boolean; data: PosShiftRecord }>(
+      `/api/shifts/${shiftId}/movements`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+    ),
+
   getAdminShifts: (params?: { date?: string; branch_id?: string }) => {
     const q = new URLSearchParams();
     if (params?.date) q.set('date', params.date);
@@ -159,6 +175,8 @@ export const api = {
     sales_type: 'retail' | 'wholesale';
     customer_name?: string | null;
     customer_phone?: string | null;
+    shift_id: string;
+    cash_amount?: number | null;
     items: Array<{
       product_id: string;
       quantity: number;
@@ -172,6 +190,62 @@ export const api = {
       '/api/sales',
       { method: 'POST', body: JSON.stringify(payload) }
     ),
+
+  cleanupExpiredReservations: () =>
+    apiFetch<{ success: boolean; data: { deleted: number } }>(
+      '/api/shop/reservations/cleanup',
+      { method: 'POST', body: JSON.stringify({}) },
+    ),
+
+  transferBranchStock: (payload: {
+    from_branch_id: string;
+    to_branch_id: string;
+    product_id: string;
+    quantity: number;
+    notes?: string;
+  }) =>
+    apiFetch<{ success: boolean; data?: { id: string }; error?: string }>(
+      '/api/inventory/transfer',
+      { method: 'POST', body: JSON.stringify(payload) },
+    ),
+
+  createStocktake: (payload: { branch_id: string; notes?: string }) =>
+    apiFetch<{ success: boolean; data: { id: string } }>('/api/inventory/stocktakes', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  updateStocktakeCounts: (
+    stocktakeId: string,
+    lines: Array<{ product_id: string; counted_qty: number }>,
+  ) =>
+    apiFetch<{ success: boolean }>(`/api/inventory/stocktakes/${stocktakeId}/counts`, {
+      method: 'PUT',
+      body: JSON.stringify({ lines }),
+    }),
+
+  approveStocktake: (stocktakeId: string) =>
+    apiFetch<{ success: boolean }>(`/api/inventory/stocktakes/${stocktakeId}/approve`, {
+      method: 'POST',
+      body: JSON.stringify({}),
+    }),
+
+  getStocktake: (stocktakeId: string) =>
+    apiFetch<{
+      success: boolean;
+      data: {
+        id: string;
+        status: string;
+        branch_id: string;
+        lines: Array<{
+          product_id: string;
+          system_qty: number;
+          counted_qty: number | null;
+          variance: number | null;
+          product_name?: string;
+        }>;
+      };
+    }>(`/api/inventory/stocktakes/${stocktakeId}`),
 
   logTenantAccess: (payload: {
     company_id: string;
@@ -189,6 +263,7 @@ export const api = {
     company_id: string;
     reason: string;
     sales_type?: 'retail' | 'wholesale';
+    refund_method?: 'cash' | 'mobile_money' | 'card' | 'original';
     items: Array<{
       product_id: string;
       quantity: number;
@@ -550,6 +625,9 @@ export interface PosShiftLiveTotals {
   refunds: number;
   cash_refunds: number;
   net_sales: number;
+  cash_from_bank: number;
+  cash_to_bank: number;
+  cash_payouts: number;
   expected_cash: number;
 }
 
@@ -568,6 +646,9 @@ export interface PosShiftRecord {
   refunds: number;
   cash_refunds: number;
   net_sales: number;
+  cash_from_bank: number;
+  cash_to_bank: number;
+  cash_payouts: number;
   expected_cash: number;
   counted_cash: number | null;
   variance: number | null;
@@ -587,6 +668,9 @@ export interface PosShiftBranchSummary {
   cash_sales: number;
   refunds: number;
   cash_refunds: number;
+  cash_from_bank: number;
+  cash_to_bank: number;
+  cash_payouts: number;
   net_sales: number;
   expected_cash: number;
   counted_cash: number | null;

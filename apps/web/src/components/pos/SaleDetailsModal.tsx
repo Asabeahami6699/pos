@@ -7,13 +7,15 @@ interface SaleDetailsModalProps {
   isOpen: boolean;
   onClose: () => void;
   supabase: any;
+  onReprint?: (sale: Sale) => void;
 }
 
 export const SaleDetailsModal: React.FC<SaleDetailsModalProps> = ({ 
   sale, 
   isOpen, 
   onClose, 
-  supabase 
+  supabase,
+  onReprint,
 }) => {
   const [returnHistory, setReturnHistory] = useState<any[]>([]);
   const [loadingDetails, setLoadingDetails] = useState(false);
@@ -166,6 +168,18 @@ export const SaleDetailsModal: React.FC<SaleDetailsModalProps> = ({
             ))}
           </div>
         </div>
+
+        {onReprint ? (
+          <div className="border-t pt-4 flex justify-end">
+            <button
+              type="button"
+              className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-semibold min-h-11"
+              onClick={() => onReprint(sale)}
+            >
+              Reprint receipt
+            </button>
+          </div>
+        ) : null}
       </div>
     </Modal>
   );

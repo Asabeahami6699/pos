@@ -1,7 +1,8 @@
 // src/components/admin/InvoiceViewModal.tsx
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { X, FileText, Download, Printer, Package, Calendar, User, Building, Truck, CheckCircle } from 'lucide-react';
 import { Button } from '../Button';
+import { supabase } from '../../lib/supabase';
 import type { InvoiceDetails } from '../../hooks/useInvoiceManagement';
 
 interface InvoiceViewModalProps {
@@ -12,6 +13,8 @@ interface InvoiceViewModalProps {
   onMarkAsDelivered?: (invoiceNumber: string) => void;
   downloading?: boolean;
   canMarkAsDelivered?: boolean;
+  /** Company tax rate % — if omitted, loaded from invoice.company_id */
+  taxRatePercent?: number;
 }
 
 export const InvoiceViewModal: React.FC<InvoiceViewModalProps> = ({
@@ -21,8 +24,33 @@ export const InvoiceViewModal: React.FC<InvoiceViewModalProps> = ({
   onDownloadPDF,
   onMarkAsDelivered,
   downloading = false,
-  canMarkAsDelivered = false
+  canMarkAsDelivered = false,
+  taxRatePercent: taxRateProp,
 }) => {
+  const [taxRatePercent, setTaxRatePercent] = useState(0);
+
+  useEffect(() => {
+    if (!isOpen || !invoice) return;
+    if (taxRateProp != null && Number.isFinite(taxRateProp)) {
+      setTaxRatePercent(Math.max(0, Number(taxRateProp)));
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      const { data } = await supabase
+        .from('companies')
+        .select('tax_rate_percent')
+        .eq('id', invoice.company_id)
+        .maybeSingle();
+      if (cancelled) return;
+      const parsed = Number(data?.tax_rate_percent);
+      setTaxRatePercent(Number.isFinite(parsed) && parsed >= 0 ? parsed : 0);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, invoice, taxRateProp]);
+
   if (!isOpen || !invoice) return null;
 
   const formatDate = (dateString: string) => {
@@ -54,7 +82,7 @@ export const InvoiceViewModal: React.FC<InvoiceViewModalProps> = ({
   };
 
   const subtotal = invoice.total_amount;
-  const vat = subtotal * 0.12;
+  const vat = subtotal * (taxRatePercent / 100);
   const total = subtotal + vat;
 
   return (
@@ -298,7 +326,9 @@ export const InvoiceViewModal: React.FC<InvoiceViewModalProps> = ({
                 <span className="font-semibold text-foreground">₵{subtotal.toFixed(2)}</span>
               </div>
               <div className="flex justify-between items-center text-sm">
-                <span className="text-muted-foreground">VAT (12%):</span>
+                <span className="text-muted-foreground">
+                  Tax{taxRatePercent ? ` (${taxRatePercent}%)` : ''}:
+                </span>
                 <span className="font-medium text-foreground">₵{vat.toFixed(2)}</span>
               </div>
               <div className="border-t-2 border-gray-400 pt-3 mt-3"></div>

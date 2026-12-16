@@ -14,10 +14,23 @@ export interface PosShiftBarProps {
     counted_cash?: number | null;
     notes?: string | null;
   }) => Promise<PosShiftRecord | null>;
+  onCashMovement?: (payload: {
+    movement_type: 'from_bank' | 'to_bank' | 'payout';
+    amount: number;
+    notes?: string | null;
+  }) => Promise<unknown>;
   onRefreshLive?: () => void;
 }
 
 const money = (n: number) => `₵${n.toFixed(2)}`;
+
+type MovementKind = 'from_bank' | 'to_bank' | 'payout';
+
+const MOVEMENT_LABELS: Record<MovementKind, string> = {
+  from_bank: 'From bank',
+  to_bank: 'To bank',
+  payout: 'Payout',
+};
 
 function ShiftPanel({
   shift,
@@ -26,12 +39,16 @@ function ShiftPanel({
   busy,
   onOpen,
   onClose,
+  onCashMovement,
   onRefreshLive,
 }: PosShiftBarProps) {
   const [cashDraft, setCashDraft] = useState('0');
   const [countedDraft, setCountedDraft] = useState('');
   const [closing, setClosing] = useState(false);
   const [report, setReport] = useState<PosShiftRecord | null>(null);
+  const [moveKind, setMoveKind] = useState<MovementKind | null>(null);
+  const [moveAmount, setMoveAmount] = useState('');
+  const [moveNote, setMoveNote] = useState('');
 
   const handleOpen = async () => {
     try {
@@ -62,6 +79,29 @@ function ShiftPanel({
       }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Could not close shift');
+    }
+  };
+
+  const handleConfirmMovement = async () => {
+    if (!moveKind || !onCashMovement) return;
+    const amount = Number(moveAmount);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      toast.error('Enter a valid amount');
+      return;
+    }
+    try {
+      await onCashMovement({
+        movement_type: moveKind,
+        amount,
+        notes: moveNote.trim() || null,
+      });
+      toast.success(`${MOVEMENT_LABELS[moveKind]} recorded`);
+      setMoveKind(null);
+      setMoveAmount('');
+      setMoveNote('');
+      onRefreshLive?.();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Could not record movement');
     }
   };
 
@@ -96,6 +136,22 @@ function ShiftPanel({
                 </strong>
                 <span className="text-muted-foreground"> ({live.sale_count})</span>
               </span>
+              {(live.cash_from_bank > 0 || live.cash_to_bank > 0 || live.cash_payouts > 0) && (
+                <>
+                  <span className="rounded-lg bg-secondary/60 border border-border px-2 py-2">
+                    From bank
+                    <strong className="text-foreground tabular-nums block mt-0.5">
+                      {money(live.cash_from_bank)}
+                    </strong>
+                  </span>
+                  <span className="rounded-lg bg-secondary/60 border border-border px-2 py-2">
+                    To bank / payouts
+                    <strong className="text-foreground tabular-nums block mt-0.5">
+                      {money(live.cash_to_bank + live.cash_payouts)}
+                    </strong>
+                  </span>
+                </>
+              )}
               <span className="col-span-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20 px-2 py-2 text-emerald-700 dark:text-emerald-400">
                 <span className="inline-flex items-center gap-1">
                   <Wallet className="w-3.5 h-3.5 shrink-0" />
@@ -107,7 +163,80 @@ function ShiftPanel({
               </span>
             </div>
           ) : null}
-          {!closing ? (
+          {!closing && !moveKind && onCashMovement ? (
+            <div className="grid grid-cols-3 gap-1.5">
+              {(['from_bank', 'to_bank', 'payout'] as MovementKind[]).map((kind) => (
+                <Button
+                  key={kind}
+                  size="sm"
+                  variant="secondary"
+                  disabled={busy}
+                  className="min-h-10 text-[11px] px-1"
+                  onClick={() => {
+                    setMoveKind(kind);
+                    setMoveAmount('');
+                    setMoveNote('');
+                  }}
+                >
+                  {MOVEMENT_LABELS[kind]}
+                </Button>
+              ))}
+            </div>
+          ) : null}
+          {moveKind && onCashMovement ? (
+            <div className="rounded-lg border border-border bg-secondary/30 p-3 text-xs space-y-2">
+              <p className="font-semibold text-foreground text-sm">{MOVEMENT_LABELS[moveKind]}</p>
+              {moveKind === 'from_bank' ? (
+                <p className="text-muted-foreground">
+                  Pull cash from the bank into the till when the drawer is short for a payout or change.
+                </p>
+              ) : null}
+              <label className="flex flex-col gap-1.5">
+                <span className="text-muted-foreground">Amount</span>
+                <input
+                  type="number"
+                  min={0.01}
+                  step="0.01"
+                  inputMode="decimal"
+                  value={moveAmount}
+                  onChange={(e) => setMoveAmount(e.target.value)}
+                  className="input-modern h-11 w-full py-2 text-sm tabular-nums"
+                />
+              </label>
+              <label className="flex flex-col gap-1.5">
+                <span className="text-muted-foreground">Note (optional)</span>
+                <input
+                  type="text"
+                  value={moveNote}
+                  onChange={(e) => setMoveNote(e.target.value)}
+                  maxLength={300}
+                  className="input-modern h-11 w-full py-2 text-sm"
+                  placeholder={moveKind === 'payout' ? 'Supplier, expense…' : ''}
+                />
+              </label>
+              <div className="flex gap-2">
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={busy}
+                  className="flex-1 min-h-11"
+                  onClick={() => setMoveKind(null)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  size="sm"
+                  disabled={busy}
+                  loading={busy}
+                  className="flex-1 min-h-11"
+                  onClick={() => void handleConfirmMovement()}
+                >
+                  Save
+                </Button>
+              </div>
+            </div>
+          ) : null}
+          {!closing && !moveKind ? (
             <Button
               size="sm"
               variant="secondary"
@@ -174,6 +303,18 @@ function ShiftPanel({
             <div className="rounded-lg bg-card p-2 border border-border">
               <p className="text-muted-foreground">Cash refunds</p>
               <p className="font-semibold text-sm">{money(live.cash_refunds)}</p>
+            </div>
+            <div className="rounded-lg bg-card p-2 border border-border">
+              <p className="text-muted-foreground">From bank</p>
+              <p className="font-semibold text-sm">{money(live.cash_from_bank)}</p>
+            </div>
+            <div className="rounded-lg bg-card p-2 border border-border">
+              <p className="text-muted-foreground">To bank</p>
+              <p className="font-semibold text-sm">{money(live.cash_to_bank)}</p>
+            </div>
+            <div className="rounded-lg bg-card p-2 border border-border">
+              <p className="text-muted-foreground">Payouts</p>
+              <p className="font-semibold text-sm">{money(live.cash_payouts)}</p>
             </div>
             <div className="rounded-lg bg-primary/10 p-2 border border-primary/20">
               <p className="text-muted-foreground">Expected</p>

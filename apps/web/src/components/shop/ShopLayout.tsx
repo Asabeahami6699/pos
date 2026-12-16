@@ -295,8 +295,21 @@ export const ShopLayout: React.FC = () => {
               : 'max-w-6xl py-3 safe-area-px'
         }`}
       >
-        <div className="flex-1 min-h-0 flex flex-col w-full">
+        {/*
+          Mobile: let content grow so main scrolls; spacer after Outlet clears the dock
+          (same idea as POS pos-scroll-end-gap — padding alone is unreliable with flex).
+        */}
+        <div
+          className={
+            isChatRoom
+              ? 'flex-1 min-h-0 flex flex-col w-full'
+              : 'w-full flex flex-col max-md:min-h-min md:flex-1 md:min-h-0'
+          }
+        >
           <Outlet />
+          {!isChatRoom && (
+            <div className="shop-bottom-nav-spacer md:hidden" aria-hidden />
+          )}
         </div>
       </main>
 

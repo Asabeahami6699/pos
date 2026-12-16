@@ -9,7 +9,12 @@ interface ReturnModalProps {
   isOpen: boolean;
   onClose: () => void;
   recentSales: any[];
-  onReturn: (saleId: string, items: any[], reason: string) => Promise<void>;
+  onReturn: (
+    saleId: string,
+    items: any[],
+    reason: string,
+    refundMethod: 'cash' | 'mobile_money' | 'card' | 'original',
+  ) => Promise<void>;
   supabase: any;
   user: any;
   onSuccess: () => void;
@@ -42,6 +47,9 @@ export const ReturnModal: React.FC<ReturnModalProps> = ({
   const [selectedSale, setSelectedSale] = useState<any>(null);
   const [returnItems, setReturnItems] = useState<any[]>([]);
   const [reason, setReason] = useState('');
+  const [refundMethod, setRefundMethod] = useState<
+    'cash' | 'mobile_money' | 'card' | 'original'
+  >('original');
   const [step, setStep] = useState<'select' | 'items' | 'confirm'>('select');
   const [loading, setLoading] = useState(false);
   const [saleItems, setSaleItems] = useState<any[]>([]);
@@ -53,6 +61,7 @@ export const ReturnModal: React.FC<ReturnModalProps> = ({
       setSelectedSale(null);
       setReturnItems([]);
       setReason('');
+      setRefundMethod('original');
       setStep('select');
       setSaleItems([]);
     }
@@ -177,7 +186,7 @@ export const ReturnModal: React.FC<ReturnModalProps> = ({
 
   setLoading(true);
   try {
-    await onReturn(selectedSale.id, itemsToReturn, reason.trim());
+    await onReturn(selectedSale.id, itemsToReturn, reason.trim(), refundMethod);
 
     toast.success('Return processed successfully', {
       description: `Refunded ₵${calculateRefundTotal().toFixed(2)} and restocked ${itemsToReturn.length} item(s)`,
@@ -307,6 +316,20 @@ export const ReturnModal: React.FC<ReturnModalProps> = ({
                   onChange={(e) => setReason(e.target.value)}
                   placeholder="e.g., Wrong size, Damaged, Customer changed mind"
                   required
+                />
+
+                <Select
+                  label="Refund tender (drawer)"
+                  value={refundMethod}
+                  onChange={(value) =>
+                    setRefundMethod(value as typeof refundMethod)
+                  }
+                  options={[
+                    { value: 'original', label: 'Same as original sale' },
+                    { value: 'cash', label: 'Cash (out of till)' },
+                    { value: 'mobile_money', label: 'Mobile Money' },
+                    { value: 'card', label: 'Card' },
+                  ]}
                 />
 
                 <div className="bg-red-500/10 p-4 rounded-lg border border-red-500/20">

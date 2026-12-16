@@ -19,6 +19,7 @@ import {
   Layers,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { api } from '../../../lib/api';
 
 interface InventoryTabProps {
   products: any[];
@@ -78,6 +79,26 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
 }) => {
   const isBranchOnly = inventoryModel === 'branch_only';
   const [searchQuery, setSearchQuery] = useState('');
+  const [transferModal, setTransferModal] = useState<{
+    productId: string;
+    productName: string;
+    fromBranchId: string;
+    maxQty: number;
+  } | null>(null);
+  const [transferTo, setTransferTo] = useState('');
+  const [transferQty, setTransferQty] = useState('1');
+  const [transferBusy, setTransferBusy] = useState(false);
+  const [stocktakeBusy, setStocktakeBusy] = useState(false);
+  const [activeStocktakeId, setActiveStocktakeId] = useState<string | null>(null);
+  const [stocktakeLines, setStocktakeLines] = useState<
+    Array<{
+      product_id: string;
+      product_name?: string;
+      system_qty: number;
+      counted_qty: number | null;
+      variance: number | null;
+    }>
+  >([]);
   
   // ✅ ADD STATE FOR REMOVE STOCK MODAL
   const [removeStockModal, setRemoveStockModal] = useState<{
@@ -384,6 +405,33 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
                     Allocate
                   </Button>
                 )}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={selectedBranchFilter === 'all' || stocktakeBusy}
+                  title="Count stock at this branch"
+                  onClick={() => {
+                    void (async () => {
+                      if (selectedBranchFilter === 'all') return;
+                      setStocktakeBusy(true);
+                      try {
+                        const created = await api.createStocktake({
+                          branch_id: selectedBranchFilter,
+                        });
+                        const detail = await api.getStocktake(created.data.id);
+                        setActiveStocktakeId(created.data.id);
+                        setStocktakeLines(detail.data.lines);
+                        toast.success('Stocktake started — enter counted quantities');
+                      } catch (e) {
+                        toast.error(e instanceof Error ? e.message : 'Stocktake failed');
+                      } finally {
+                        setStocktakeBusy(false);
+                      }
+                    })();
+                  }}
+                >
+                  Stocktake
+                </Button>
                 {setIsAddBranchStockModalOpen && (
                   <Button
                     variant="outline"
@@ -433,6 +481,199 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
                     Orders
                   </Button>
                 )}
+              </div>
+            </div>
+          )}
+
+
+          {activeStocktakeId && (
+            <div className="mb-4 rounded-xl border border-border bg-card p-3 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-sm font-semibold">Stocktake (draft)</p>
+                <button
+                  type="button"
+                  className="text-xs text-muted-foreground"
+                  onClick={() => {
+                    setActiveStocktakeId(null);
+                    setStocktakeLines([]);
+                  }}
+                >
+                  Close
+                </button>
+              </div>
+              <div className="max-h-64 overflow-y-auto space-y-2">
+                {stocktakeLines.map((line) => (
+                  <div
+                    key={line.product_id}
+                    className="flex items-center gap-2 text-xs border-b border-border/60 pb-2"
+                  >
+                    <span className="flex-1 min-w-0 truncate font-medium">
+                      {line.product_name || line.product_id.slice(0, 8)}
+                    </span>
+                    <span className="tabular-nums text-muted-foreground w-14 text-right">
+                      sys {line.system_qty}
+                    </span>
+                    <input
+                      type="number"
+                      min={0}
+                      className="input-modern h-8 w-20 text-xs"
+                      value={line.counted_qty ?? ''}
+                      onChange={(e) => {
+                        const v = e.target.value === '' ? null : Number(e.target.value);
+                        setStocktakeLines((prev) =>
+                          prev.map((l) =>
+                            l.product_id === line.product_id
+                              ? {
+                                  ...l,
+                                  counted_qty: v,
+                                  variance:
+                                    v == null ? null : v - l.system_qty,
+                                }
+                              : l,
+                          ),
+                        );
+                      }}
+                    />
+                    <span
+                      className={`w-12 text-right tabular-nums ${
+                        (line.variance ?? 0) === 0
+                          ? 'text-muted-foreground'
+                          : (line.variance ?? 0) > 0
+                            ? 'text-emerald-600'
+                            : 'text-amber-600'
+                      }`}
+                    >
+                      {line.variance == null ? '—' : line.variance}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <div className="flex gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={stocktakeBusy}
+                  onClick={() => {
+                    void (async () => {
+                      if (!activeStocktakeId) return;
+                      setStocktakeBusy(true);
+                      try {
+                        await api.updateStocktakeCounts(
+                          activeStocktakeId,
+                          stocktakeLines
+                            .filter((l) => l.counted_qty != null)
+                            .map((l) => ({
+                              product_id: l.product_id,
+                              counted_qty: Number(l.counted_qty),
+                            })),
+                        );
+                        toast.success('Counts saved');
+                      } catch (e) {
+                        toast.error(e instanceof Error ? e.message : 'Save failed');
+                      } finally {
+                        setStocktakeBusy(false);
+                      }
+                    })();
+                  }}
+                >
+                  Save counts
+                </Button>
+                <Button
+                  size="sm"
+                  disabled={stocktakeBusy}
+                  onClick={() => {
+                    void (async () => {
+                      if (!activeStocktakeId) return;
+                      setStocktakeBusy(true);
+                      try {
+                        await api.updateStocktakeCounts(
+                          activeStocktakeId,
+                          stocktakeLines
+                            .filter((l) => l.counted_qty != null)
+                            .map((l) => ({
+                              product_id: l.product_id,
+                              counted_qty: Number(l.counted_qty),
+                            })),
+                        );
+                        await api.approveStocktake(activeStocktakeId);
+                        toast.success('Stocktake approved — inventory adjusted');
+                        setActiveStocktakeId(null);
+                        setStocktakeLines([]);
+                        onRefresh?.();
+                      } catch (e) {
+                        toast.error(e instanceof Error ? e.message : 'Approve failed');
+                      } finally {
+                        setStocktakeBusy(false);
+                      }
+                    })();
+                  }}
+                >
+                  Approve
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {transferModal && (
+            <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+              <div className="bg-card rounded-xl border border-border p-4 w-full max-w-md space-y-3">
+                <p className="font-semibold text-sm">Transfer {transferModal.productName}</p>
+                <Select
+                  label="To branch"
+                  value={transferTo}
+                  onChange={setTransferTo}
+                  options={branches
+                    .filter((b) => b.id !== transferModal.fromBranchId)
+                    .map((b) => ({ value: b.id, label: b.name }))}
+                />
+                <Input
+                  label={`Quantity (max ${transferModal.maxQty})`}
+                  type="number"
+                  min={1}
+                  max={transferModal.maxQty}
+                  value={transferQty}
+                  onChange={(e) => setTransferQty(e.target.value)}
+                />
+                <div className="flex gap-2 justify-end">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setTransferModal(null)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    size="sm"
+                    disabled={transferBusy || !transferTo}
+                    onClick={() => {
+                      void (async () => {
+                        const qty = Number(transferQty);
+                        if (!Number.isFinite(qty) || qty <= 0) {
+                          toast.error('Enter a valid quantity');
+                          return;
+                        }
+                        setTransferBusy(true);
+                        try {
+                          await api.transferBranchStock({
+                            from_branch_id: transferModal.fromBranchId,
+                            to_branch_id: transferTo,
+                            product_id: transferModal.productId,
+                            quantity: qty,
+                          });
+                          toast.success('Stock transferred');
+                          setTransferModal(null);
+                          onRefresh?.();
+                        } catch (e) {
+                          toast.error(e instanceof Error ? e.message : 'Transfer failed');
+                        } finally {
+                          setTransferBusy(false);
+                        }
+                      })();
+                    }}
+                  >
+                    Transfer
+                  </Button>
+                </div>
               </div>
             </div>
           )}
@@ -667,6 +908,20 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
                       }
                       onRemove={() =>
                         openRemoveStockModal(selectedBranchFilter, product.id, product.name)
+                      }
+                      onTransfer={
+                        selectedBranchFilter !== 'all' && branchTotalStock > 0
+                          ? () => {
+                              setTransferTo('');
+                              setTransferQty('1');
+                              setTransferModal({
+                                productId: product.id,
+                                productName: product.name,
+                                fromBranchId: selectedBranchFilter,
+                                maxQty: branchTotalStock,
+                              });
+                            }
+                          : undefined
                       }
                       showBranch={
                         selectedBranchFilter !== 'all' ? selectedBranch?.name : undefined
