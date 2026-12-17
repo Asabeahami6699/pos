@@ -1,7 +1,7 @@
 {
-  "name": "Marketplace",
-  "short_name": "Marketplace",
-  "description": "Shop local stores — retail and wholesale across Ghana.",
+  "name": "ShopZone",
+  "short_name": "ShopZone",
+  "description": "ShopZone — shop local stores, run POS, and manage inventory across Ghana.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

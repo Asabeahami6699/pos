@@ -82,7 +82,7 @@ export function buildProductHighlights(product: ShopProduct): string[] {
   }
 
   return [
-    'Quality-checked before listing on the marketplace.',
+    'Quality-checked before listing on ShopZone.',
     'Sold and fulfilled by a verified local seller.',
     'Questions? Chat with the store directly from this page.',
   ];

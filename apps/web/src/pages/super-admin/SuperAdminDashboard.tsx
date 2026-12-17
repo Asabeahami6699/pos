@@ -639,7 +639,7 @@ const SuperAdminDashboard: React.FC = () => {
                   <div className="pos-product-card lg:col-span-2 !p-5">
                     <div className="flex items-center gap-2 mb-4">
                       <Store className="w-4 h-4 text-primary" />
-                      <h3 className="font-bold text-foreground">Marketplace activity</h3>
+                      <h3 className="font-bold text-foreground">ShopZone activity</h3>
                     </div>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                       <div>
@@ -998,7 +998,7 @@ const SuperAdminDashboard: React.FC = () => {
                       <CreditCard className="w-5 h-5" />
                     </div>
                     <div>
-                      <h2 className="font-bold text-lg">Marketplace platform fee</h2>
+                      <h2 className="font-bold text-lg">ShopZone platform fee</h2>
                       <p className="text-sm text-muted-foreground mt-1">
                         Default percentage kept from each Paystack online order. Override per company
                         when needed.

@@ -222,7 +222,7 @@ export const AddBranchStockModal: React.FC<AddBranchStockModalProps> = ({
     >
       <form id="add-branch-stock-form" onSubmit={handleSubmit} className="space-y-5">
         <p className="text-sm text-muted-foreground">
-          Branch-only companies stock shelves directly — no warehouse step. Salespeople and the marketplace use this branch inventory.
+          Branch-only companies stock shelves directly — no warehouse step. Salespeople and ShopZone use this branch inventory.
         </p>
 
         <Select

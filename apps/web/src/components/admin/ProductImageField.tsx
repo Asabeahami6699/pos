@@ -67,7 +67,7 @@ export const ProductImageField: React.FC<ProductImageFieldProps> = ({
             </Button>
           )}
           <p className="text-[11px] text-muted-foreground">
-            Shown on the marketplace. JPG, PNG, WebP or GIF, max 5MB.
+            Shown on ShopZone. JPG, PNG, WebP or GIF, max 5MB.
           </p>
           {error && <p className="text-[11px] text-destructive">{error}</p>}
         </div>

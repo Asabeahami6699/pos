@@ -75,7 +75,7 @@ export const WishlistPage: React.FC = () => {
           No saved items yet. Tap the heart on any product.
           <div className="mt-3">
             <Link to="/" className="text-primary hover:underline">
-              Browse marketplace
+              Browse ShopZone
             </Link>
           </div>
         </div>

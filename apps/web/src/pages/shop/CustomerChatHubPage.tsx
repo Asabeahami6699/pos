@@ -14,7 +14,7 @@ export const CustomerChatHubPage: React.FC = () => {
           type="button"
           onClick={() => navigate(shopRoutes.home)}
           className="p-2 rounded-lg hover:bg-secondary"
-          aria-label="Back to marketplace"
+          aria-label="Back to ShopZone"
         >
           <ArrowLeft className="w-5 h-5" />
         </button>

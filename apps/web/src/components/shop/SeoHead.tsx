@@ -7,7 +7,7 @@ interface SeoHeadProps {
 
 export function SeoHead({ title, description }: SeoHeadProps) {
   useEffect(() => {
-    const fullTitle = title.includes('Marketplace') ? title : `${title} · Marketplace`;
+    const fullTitle = title.includes('ShopZone') ? title : `${title} · ShopZone`;
     document.title = fullTitle;
 
     if (description) {

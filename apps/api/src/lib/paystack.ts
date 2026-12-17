@@ -153,7 +153,7 @@ export async function createPaystackSubaccount(params: {
       settlement_bank: params.settlementBank,
       account_number: params.accountNumber,
       percentage_charge: params.percentageCharge,
-      description: params.description ?? 'Marketplace vendor settlement',
+      description: params.description ?? 'ShopZone vendor settlement',
       primary_contact_email: params.primaryContactEmail,
       primary_contact_name: params.primaryContactName,
       primary_contact_phone: params.primaryContactPhone,

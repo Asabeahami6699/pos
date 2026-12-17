@@ -73,7 +73,7 @@ export function useMarketplaceBootstrap() {
         }
       } catch (e) {
         if (!silent) {
-          setMarketplaceError(e instanceof Error ? e.message : 'Failed to load marketplace');
+          setMarketplaceError(e instanceof Error ? e.message : 'Failed to load ShopZone');
         }
       } finally {
         if (!silent) setMarketplaceLoading(false);

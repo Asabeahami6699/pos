@@ -266,7 +266,7 @@ export const ProductMediaField: React.FC<ProductMediaFieldProps> = ({
         onChange={(e) => handleFiles(e.target.files)}
       />
       <p className="text-[11px] text-muted-foreground">
-        Slide through previews above. Click an image thumbnail or use &quot;Set as cover&quot; for the marketplace icon.
+        Slide through previews above. Click an image thumbnail or use &quot;Set as cover&quot; for the ShopZone icon.
       </p>
       {error && <p className="text-[11px] text-destructive">{error}</p>}
     </div>

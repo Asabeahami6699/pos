@@ -174,7 +174,7 @@ export const PaystackPayoutSettings: React.FC<PaystackPayoutSettingsProps> = ({ 
           <Wallet className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
         </div>
         <div className="flex-1 min-w-0">
-          <h2 className="text-sm font-semibold text-foreground">Marketplace payouts</h2>
+          <h2 className="text-sm font-semibold text-foreground">ShopZone payouts</h2>
           <p className="text-xs text-muted-foreground mt-0.5">
             Connect your bank account so Paystack splits customer payments to you automatically.
             Platform fee: {settings?.platform_fee_percent ?? settings?.default_platform_fee_percent}% per order.

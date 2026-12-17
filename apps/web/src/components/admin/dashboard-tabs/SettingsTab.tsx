@@ -73,7 +73,7 @@ const SECTION_META: Record<
 > = {
   'settings-profile': {
     title: 'Profile & store',
-    subtitle: 'Admin details and marketplace branding',
+    subtitle: 'Admin details and ShopZone branding',
   },
   'settings-pos': {
     title: 'POS & support',
@@ -209,7 +209,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
             icon={<User className="w-4 h-4" />}
             iconClass="bg-blue-500/10 text-blue-600 dark:text-blue-400"
             title="Profile & store branding"
-            description="Your admin details and how your store appears on the marketplace."
+            description="Your admin details and how your store appears on ShopZone."
           >
             {profileLoading ? (
               <div className="flex items-center gap-2 text-sm text-muted-foreground py-4">
@@ -261,7 +261,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
                 <ul className="text-xs text-muted-foreground space-y-1.5">
                   <li className="flex items-center gap-2">
                     <Store className="w-3.5 h-3.5 shrink-0" />
-                    Logo and banner show on marketplace store pages
+                    Logo and banner show on ShopZone store pages
                   </li>
                   <li className="flex items-center gap-2">
                     <User className="w-3.5 h-3.5 shrink-0" />

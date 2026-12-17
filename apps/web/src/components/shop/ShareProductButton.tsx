@@ -14,7 +14,7 @@ export const ShareProductButton: React.FC<ShareProductButtonProps> = ({
   className = '',
 }) => {
   const fullUrl = url.startsWith('http') ? url : `${window.location.origin}${url}`;
-  const text = `Check out ${title} on Marketplace`;
+  const text = `Check out ${title} on ShopZone`;
 
   const handleShare = async () => {
     if (navigator.share) {

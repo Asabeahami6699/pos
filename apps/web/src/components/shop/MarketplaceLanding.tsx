@@ -6,7 +6,7 @@ import type { UserRole } from '../../types';
 import { MarketplacePage } from '../../pages/shop/MarketplacePage';
 
 /**
- * Marketplace home: guests and customers see the shop.
+ * ShopZone home: guests and customers see the shop.
  * Logged-in staff are sent to their role dashboard.
  */
 export const MarketplaceLanding: React.FC = () => {

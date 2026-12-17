@@ -152,7 +152,7 @@ export const CompanyProfileModal: React.FC<CompanyProfileModalProps> = ({
           <section className="space-y-3 pt-2 border-t border-border">
             <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
               <Store className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-              Marketplace store
+              ShopZone store
             </div>
             <p className="text-xs text-muted-foreground -mt-1">
               Name, location, logo, and banner appear on your public store page.
@@ -269,7 +269,7 @@ export const CompanyProfileModal: React.FC<CompanyProfileModalProps> = ({
               Inventory model
             </div>
             <p className="text-xs text-muted-foreground -mt-1">
-              Choose how stock is tracked. Branch-only companies sell from branch stock on the marketplace; warehouse companies use a central warehouse.
+              Choose how stock is tracked. Branch-only companies sell from branch stock on ShopZone; warehouse companies use a central warehouse.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <label

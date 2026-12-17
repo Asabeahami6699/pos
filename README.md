@@ -1,6 +1,6 @@
-# POS Inventory — Monorepo
+# ShopZone — Monorepo
 
-Multi-tenant POS & inventory system with Supabase realtime.
+Multi-tenant POS, inventory, and ShopZone storefront with Supabase realtime.
 
 ## Structure
 
