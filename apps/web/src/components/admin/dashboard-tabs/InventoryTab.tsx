@@ -462,7 +462,7 @@ export const InventoryTab: React.FC<InventoryTabProps> = ({
             <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-border/70 bg-secondary/30 px-3.5 py-2.5">
               <p className="text-xs text-muted-foreground leading-relaxed">
                 {isBranchOnly
-                  ? 'Branch stock feeds POS sales and your ShopZone store.'
+                  ? 'Branch stock feeds POS sales and your AnyiShop store.'
                   : 'Warehouse holds central stock; branch inventory is what cashiers sell.'}
                 {onOpenOnlineOrders && ' Online customer orders are managed separately.'}
               </p>

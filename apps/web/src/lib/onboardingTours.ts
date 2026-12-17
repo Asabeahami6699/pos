@@ -43,7 +43,7 @@ export function getAdminTourSteps(inventoryModel: 'warehouse' | 'branch_only'): 
       {
         id: 'warehouse',
         title: 'Add products to warehouse',
-        body: 'Receive supplier stock into the warehouse first. Optionally mark items as ShopZone products.',
+        body: 'Receive supplier stock into the warehouse first. Optionally mark items as AnyiShop products.',
         target: '[data-tour="admin-warehouse-add"]',
         tabId: 'warehouse',
       },
@@ -69,7 +69,7 @@ export function getAdminTourSteps(inventoryModel: 'warehouse' | 'branch_only'): 
     {
       id: 'inventory',
       title: 'Manage catalog & online listings',
-      body: 'Edit prices, thresholds, and ShopZone details from Inventory. Keep SKUs unique for barcode scanning.',
+      body: 'Edit prices, thresholds, and AnyiShop details from Inventory. Keep SKUs unique for barcode scanning.',
       target: '[data-tour="admin-inventory"]',
       tabId: 'inventory',
     },
@@ -88,7 +88,7 @@ export function getAdminTourSteps(inventoryModel: 'warehouse' | 'branch_only'): 
 export const marketplaceTourSteps: TourStep[] = [
   {
     id: 'home',
-    title: 'Browse ShopZone',
+    title: 'Browse AnyiShop',
     body: 'Discover products from local stores. Search above or scroll featured categories on the home page.',
     target: '[data-tour="shop-home"]',
     route: '/',

@@ -82,7 +82,7 @@ export function buildProductHighlights(product: ShopProduct): string[] {
   }
 
   return [
-    'Quality-checked before listing on ShopZone.',
+    'Quality-checked before listing on AnyiShop.',
     'Sold and fulfilled by a verified local seller.',
     'Questions? Chat with the store directly from this page.',
   ];

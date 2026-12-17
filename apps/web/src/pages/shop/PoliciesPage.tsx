@@ -60,11 +60,11 @@ const CONTENT: Record<string, { title: string; sections: Array<{ heading: string
     ],
   },
   about: {
-    title: 'About ShopZone',
+    title: 'About AnyiShop',
     sections: [
       {
         heading: 'What we are',
-        body: 'ShopZone connects local businesses with customers across Ghana. Sellers manage inventory via POS; buyers shop retail or wholesale.',
+        body: 'AnyiShop — Shop Local. Shop Smart. Your community, connected to commerce. We link local businesses with customers across Ghana. Sellers manage inventory via POS; buyers shop retail or wholesale.',
       },
       {
         heading: 'Secure payments',
@@ -87,7 +87,7 @@ export const PoliciesPage: React.FC = () => {
       <SeoHead title={page.title} />
       <Link to="/" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="w-4 h-4" />
-        ShopZone
+        AnyiShop
       </Link>
       <h1 className="text-2xl font-bold">{page.title}</h1>
       <div className="space-y-6">

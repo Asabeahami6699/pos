@@ -311,7 +311,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
             <div className="flex justify-between items-center gap-2">
               <div className="min-w-0">
                 <h3 className="text-sm font-bold text-foreground">Live Online Orders</h3>
-                <p className="text-xs text-muted-foreground">New ShopZone orders update instantly</p>
+                <p className="text-xs text-muted-foreground">New AnyiShop orders update instantly</p>
               </div>
               <Button
                 variant="secondary"
@@ -614,7 +614,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
               <div className="text-[11px] text-muted-foreground mt-0.5">
                 {onlinePending > 0
                   ? `${onlinePending} pending — respond now`
-                  : 'Confirm ShopZone customer orders'}
+                  : 'Confirm AnyiShop customer orders'}
               </div>
             </button>
           </div>

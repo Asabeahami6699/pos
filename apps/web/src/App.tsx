@@ -42,7 +42,7 @@ function App() {
     <Router>
       <ThemedToaster />
       <Routes>
-        {/* ShopZone landing (public) */}
+        {/* AnyiShop landing (public) */}
         <Route path="/" element={<ShopLayout />}>
           <Route index element={<MarketplaceLanding />} />
           <Route path="search/image" element={<ImageSearchPage />} />

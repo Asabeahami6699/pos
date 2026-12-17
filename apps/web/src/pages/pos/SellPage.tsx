@@ -837,7 +837,7 @@ const SellPage: React.FC = () => {
       <div className="min-h-screen flex items-center justify-center page-shell">
         <div className="text-center">
           <div className="animate-spin rounded-full h-16 w-16 border-b-4 border-primary mx-auto mb-6"></div>
-          <h2 className="text-2xl font-bold text-foreground">Loading ShopZone...</h2>
+          <h2 className="text-2xl font-bold text-foreground">Loading AnyiShop...</h2>
           <p className="text-muted-foreground mt-2">Setting up your assigned branch</p>
         </div>
       </div>
@@ -1032,9 +1032,9 @@ const SellPage: React.FC = () => {
           <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <span className="text-lg sm:text-xl font-extrabold tracking-tight">
-                <span className="hidden xs:inline text-foreground">Shop</span>
-                <span className="xs:hidden text-foreground">S</span>
-                <span className="text-primary">Zone</span>
+                <span className="hidden xs:inline text-foreground">Anyi</span>
+                <span className="xs:hidden text-foreground">A</span>
+                <span className="text-primary">Shop</span>
               </span>
             </div>
 
@@ -1261,7 +1261,7 @@ const SellPage: React.FC = () => {
       {/* Mobile floating liquid-glass bottom navigation */}
       <nav
         className="md:hidden liquid-glass-nav liquid-glass-nav-float"
-        aria-label="ShopZone POS navigation"
+        aria-label="AnyiShop POS navigation"
       >
         <div className="flex w-full gap-0.5">
           {navItems.map((item) => {

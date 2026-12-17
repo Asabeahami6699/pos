@@ -258,14 +258,14 @@ export const OnlineOrdersTab: React.FC<OnlineOrdersTabProps> = ({ companyId }) =
     <div>
       <DashboardHeader
         title="Online shop orders"
-        subtitle="ShopZone orders from customers — confirm and fulfil them here"
+        subtitle="AnyiShop orders from customers — confirm and fulfil them here"
       />
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <ShoppingBag className="w-4 h-4 text-primary shrink-0" />
           <span>
-            Warehouse products are listed on ShopZone.
+            Warehouse products are listed on AnyiShop.
             {filter === 'pending' && pendingCount > 0 && (
               <strong className="text-foreground ml-1">{pendingCount} pending</strong>
             )}

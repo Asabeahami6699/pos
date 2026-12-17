@@ -500,7 +500,7 @@ const CompanyDashboard: React.FC = () => {
 
       doc.setFontSize(20);
       doc.setTextColor(59, 130, 246);
-      doc.text('SHOPZONE', 105, 20, { align: 'center' });
+      doc.text('ANYISHOP', 105, 20, { align: 'center' });
 
       doc.setFontSize(12);
       doc.setTextColor(100, 116, 139);

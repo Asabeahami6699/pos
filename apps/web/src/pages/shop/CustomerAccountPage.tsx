@@ -154,7 +154,7 @@ export const CustomerAccountPage: React.FC = () => {
           </nav>
 
           <Button variant="secondary" fullWidth size="sm" onClick={handleReplayTour}>
-            Replay ShopZone tour
+            Replay AnyiShop tour
           </Button>
         </div>
       </div>

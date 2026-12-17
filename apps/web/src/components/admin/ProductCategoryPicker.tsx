@@ -21,7 +21,7 @@ export const ProductCategoryPicker: React.FC<ProductCategoryPickerProps> = ({
   onChange,
   label = 'Category',
   required = false,
-  helpText = 'Pick a department, then a subcategory for ShopZone browse.',
+  helpText = 'Pick a department, then a subcategory for AnyiShop browse.',
 }) => {
   const parsed = splitCategoryValue(value);
   const [main, setMain] = useState(parsed.main || PRODUCT_CATEGORY_GROUPS[0].name);
@@ -214,7 +214,7 @@ export const ProductCategoryPicker: React.FC<ProductCategoryPickerProps> = ({
 
       {!selectedPath && (
         <p className="text-[11px] text-amber-700 bg-amber-500/10 border border-amber-500/20 rounded-lg px-2.5 py-1.5">
-          Select a subcategory so this product shows under the right ShopZone aisle.
+          Select a subcategory so this product shows under the right AnyiShop aisle.
         </p>
       )}
     </div>

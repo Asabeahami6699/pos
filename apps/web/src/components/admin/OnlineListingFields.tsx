@@ -125,7 +125,7 @@ export const OnlineListingFields: React.FC<OnlineListingFieldsProps> = ({ value,
               }}
               className="rounded border-border text-primary focus:ring-primary"
             />
-            <span className="text-sm font-semibold text-foreground">List on ShopZone</span>
+            <span className="text-sm font-semibold text-foreground">List on AnyiShop</span>
           </label>
           <p className="text-xs text-muted-foreground">
             Optional rich details for customers on the shop — sizes, specs, and product story. All fields below are optional.

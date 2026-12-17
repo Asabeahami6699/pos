@@ -1,6 +1,6 @@
-# ShopZone — Monorepo
+# AnyiShop — Monorepo
 
-Multi-tenant POS, inventory, and ShopZone storefront with Supabase realtime.
+Shop Local. Shop Smart. Multi-tenant POS, inventory, and storefront with Supabase realtime.
 
 ## Structure
 

@@ -48,7 +48,7 @@ export const CustomerChatTab: React.FC<CustomerChatTabProps> = ({ companyId }) =
           <h2 className="text-lg font-bold text-foreground">Customer chat</h2>
           <p className="text-xs text-muted-foreground flex items-center gap-1">
             <Lock className="w-3 h-3" />
-            Encrypted live messages with ShopZone customers
+            Encrypted live messages with AnyiShop customers
           </p>
         </div>
       </div>

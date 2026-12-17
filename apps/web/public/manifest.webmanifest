@@ -1,7 +1,7 @@
 {
-  "name": "ShopZone",
-  "short_name": "ShopZone",
-  "description": "ShopZone — shop local stores, run POS, and manage inventory across Ghana.",
+  "name": "AnyiShop",
+  "short_name": "AnyiShop",
+  "description": "AnyiShop — Shop Local. Shop Smart. Your community, connected to commerce.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

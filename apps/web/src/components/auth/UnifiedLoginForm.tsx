@@ -167,8 +167,8 @@ export const UnifiedLoginForm: React.FC<UnifiedLoginFormProps> = ({
           )}
         </div>
         <p className="text-xl font-extrabold tracking-tight mb-1">
-          <span className="text-foreground">Shop</span>
-          <span className="text-primary">Zone</span>
+          <span className="text-foreground">Anyi</span>
+          <span className="text-primary">Shop</span>
         </p>
         <h1 className="text-2xl font-bold tracking-tight text-foreground">
           {isStaff ? 'Staff & Store Sign In' : 'Customer Sign In'}
@@ -246,7 +246,7 @@ export const UnifiedLoginForm: React.FC<UnifiedLoginFormProps> = ({
             />
             {isStaff
               ? 'Staff Portal — Store Admins & POS Cashiers'
-              : 'Customer Portal — ShopZone Shoppers'}
+              : 'Customer Portal — AnyiShop Shoppers'}
           </span>
         </div>
 
@@ -350,7 +350,7 @@ export const UnifiedLoginForm: React.FC<UnifiedLoginFormProps> = ({
         {showBackToShop && (
           <p className="text-center text-xs text-muted-foreground">
             <Link to={shopRoutes.home} className="hover:text-foreground transition-colors">
-              ← Back to ShopZone
+              ← Back to AnyiShop
             </Link>
           </p>
         )}

@@ -125,11 +125,11 @@ export const ShopLayout: React.FC = () => {
                   to={shopRoutes.home}
                   data-tour="shop-home"
                   className={`shrink-0 leading-none whitespace-nowrap ${searchActive ? 'max-md:hidden' : ''}`}
-                  aria-label="ShopZone home"
+                  aria-label="AnyiShop home"
                 >
                   <span className="mk-display text-lg sm:text-2xl font-extrabold tracking-tight">
-                    <span className="text-foreground">Shop</span>
-                    <span className="text-primary">Zone</span>
+                    <span className="text-foreground">Anyi</span>
+                    <span className="text-primary">Shop</span>
                   </span>
                 </Link>
 
@@ -353,7 +353,7 @@ export const ShopLayout: React.FC = () => {
             </div>
           </div>
           <div className="border-t border-border py-3 text-center text-[11px] text-muted-foreground">
-            © {new Date().getFullYear()} ShopZone · {searchQuery ? `Searching “${searchQuery}”` : 'Shop local stores'}
+            © {new Date().getFullYear()} AnyiShop · {searchQuery ? `Searching “${searchQuery}”` : 'Shop Local. Shop Smart.'}
           </div>
         </footer>
       )}
@@ -368,7 +368,7 @@ export const ShopLayout: React.FC = () => {
 
       {!isChatRoom && (
         <div className="shop-nav-dock md:hidden">
-          <nav className="liquid-glass-nav" aria-label="ShopZone navigation">
+          <nav className="liquid-glass-nav" aria-label="AnyiShop navigation">
             <div className="flex justify-around gap-0.5">
               {navItems.map(({ to, label, icon: Icon, badge, tourId }) => {
                 const active = isNavActive(location.pathname, to);

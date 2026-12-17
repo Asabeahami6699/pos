@@ -505,13 +505,13 @@ const SuperAdminDashboard: React.FC = () => {
       </aside>
 
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
-        {/* Top header — ShopZone like POS */}
+        {/* Top header — AnyiShop like POS */}
         <header className="bg-card border-b border-border px-4 sm:px-5 py-3 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <div className="flex items-center gap-2">
               <span className="text-xl font-extrabold tracking-tight">
-                <span className="text-foreground">Shop</span>
-                <span className="text-primary">Zone</span>
+                <span className="text-foreground">Anyi</span>
+                <span className="text-primary">Shop</span>
               </span>
               <span className="hidden sm:inline-flex text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-full bg-primary/10 text-primary">
                 Admin
@@ -591,7 +591,7 @@ const SuperAdminDashboard: React.FC = () => {
                       Platform pulse
                     </p>
                     <h2 className="text-2xl sm:text-3xl font-extrabold mt-1 tracking-tight">
-                      {overview.active_companies} live tenants on ShopZone
+                      {overview.active_companies} live tenants on AnyiShop
                     </h2>
                     <p className="text-sm text-white/85 mt-2">
                       {formatCurrency(overview.marketplace_gmv)} recent GMV ·{' '}
@@ -639,7 +639,7 @@ const SuperAdminDashboard: React.FC = () => {
                   <div className="pos-product-card lg:col-span-2 !p-5">
                     <div className="flex items-center gap-2 mb-4">
                       <Store className="w-4 h-4 text-primary" />
-                      <h3 className="font-bold text-foreground">ShopZone activity</h3>
+                      <h3 className="font-bold text-foreground">AnyiShop activity</h3>
                     </div>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                       <div>
@@ -998,7 +998,7 @@ const SuperAdminDashboard: React.FC = () => {
                       <CreditCard className="w-5 h-5" />
                     </div>
                     <div>
-                      <h2 className="font-bold text-lg">ShopZone platform fee</h2>
+                      <h2 className="font-bold text-lg">AnyiShop platform fee</h2>
                       <p className="text-sm text-muted-foreground mt-1">
                         Default percentage kept from each Paystack online order. Override per company
                         when needed.

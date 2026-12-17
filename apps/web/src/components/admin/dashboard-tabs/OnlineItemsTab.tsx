@@ -102,7 +102,7 @@ export const OnlineItemsTab: React.FC<OnlineItemsTabProps> = ({
         .eq('id', product.id)
         .eq('company_id', companyId);
       if (error) throw error;
-      toast.success('Removed from ShopZone', {
+      toast.success('Removed from AnyiShop', {
         id: toastId,
         description: `${product.name} is no longer listed online`,
       });
@@ -121,7 +121,7 @@ export const OnlineItemsTab: React.FC<OnlineItemsTabProps> = ({
     <div className="space-y-6">
       <DashboardHeader
         title="Online Items"
-        subtitle="Products currently listed on ShopZone"
+        subtitle="Products currently listed on AnyiShop"
         secondaryAction={
           <div className="flex items-center gap-2">
             <Button
@@ -197,9 +197,9 @@ export const OnlineItemsTab: React.FC<OnlineItemsTabProps> = ({
       ) : listed.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border bg-card p-10 text-center space-y-2">
           <Globe className="w-8 h-8 mx-auto text-muted-foreground/60" />
-          <p className="font-medium text-foreground">No ShopZone listings yet</p>
+          <p className="font-medium text-foreground">No AnyiShop listings yet</p>
           <p className="text-sm text-muted-foreground max-w-md mx-auto">
-            When adding or editing a warehouse product, turn on “List on ShopZone”
+            When adding or editing a warehouse product, turn on “List on AnyiShop”
             to show it here and in the shop.
           </p>
         </div>
