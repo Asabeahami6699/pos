@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Store,
   Package,
@@ -23,6 +23,7 @@ import { StoreCard } from '../../components/shop/StoreCard';
 import { ShopProductCard } from '../../components/shop/ShopProductCard';
 import { PromotedProductsStrip } from '../../components/shop/PromotedProductsStrip';
 import { MarketplaceToolbar } from '../../components/shop/MarketplaceToolbar';
+import { PromoPopup } from '../../components/shop/PromoPopup';
 import { useMarketplaceBootstrap } from '../../hooks/shop/useMarketplaceBootstrap';
 import { isWholesaleProduct } from '../../lib/shopProductPricing';
 import { shopApi } from '../../lib/shopApi';
@@ -49,6 +50,8 @@ function categoryIcon(index: number) {
 
 export const MarketplacePage: React.FC = () => {
   const { ensureCompanies } = useMarketplaceBootstrap();
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const companies = useEcommerceCatalogStore((s) => s.companies);
   const companiesLoading = useEcommerceCatalogStore((s) => s.companiesLoading);
@@ -67,11 +70,43 @@ export const MarketplacePage: React.FC = () => {
   const maxPrice = useMarketplaceUiStore((s) => s.maxPrice);
   const sessionId = useEcommerceCatalogStore((s) => s.sessionId);
 
-  const [browseMode, setBrowseMode] = React.useState<BrowseMode>('products');
+  const browseFromUrl = searchParams.get('browse');
+  const initialBrowse: BrowseMode =
+    browseFromUrl === 'wholesale' || browseFromUrl === 'stores' || browseFromUrl === 'products'
+      ? browseFromUrl
+      : 'products';
+
+  const [browseMode, setBrowseMode] = React.useState<BrowseMode>(initialBrowse);
   const [recentlyViewed, setRecentlyViewed] = React.useState<ShopProduct[]>([]);
   const [bannerIndex, setBannerIndex] = React.useState(0);
   const [customerName, setCustomerName] = React.useState<string | null>(null);
   const [isLoggedIn, setIsLoggedIn] = React.useState(false);
+
+  const setBrowse = React.useCallback(
+    (mode: BrowseMode) => {
+      setBrowseMode(mode);
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (mode === 'products') next.delete('browse');
+          else next.set('browse', mode);
+          return next;
+        },
+        { replace: true },
+      );
+    },
+    [setSearchParams],
+  );
+
+  React.useEffect(() => {
+    if (
+      browseFromUrl === 'wholesale' ||
+      browseFromUrl === 'stores' ||
+      browseFromUrl === 'products'
+    ) {
+      setBrowseMode(browseFromUrl);
+    }
+  }, [browseFromUrl]);
 
   React.useEffect(() => {
     if (browseMode === 'stores') ensureCompanies();
@@ -97,11 +132,6 @@ export const MarketplacePage: React.FC = () => {
         'there';
       setCustomerName(metaName);
     });
-  }, []);
-
-  React.useEffect(() => {
-    const t = window.setInterval(() => setBannerIndex((i) => (i + 1) % 3), 5000);
-    return () => window.clearInterval(t);
   }, []);
 
   const filteredStores = companies.filter((c) =>
@@ -137,28 +167,51 @@ export const MarketplacePage: React.FC = () => {
       title: 'Latest trending products',
       subtitle: 'Shop retail finds from neighbourhood stores',
       cta: 'Shop now',
-      onClick: () => setBrowseMode('products'),
+      onClick: () => setBrowse('products'),
     },
     {
       title: 'Wholesale deals',
       subtitle: 'Stock up for your business at better prices',
       cta: 'View wholesale',
-      onClick: () => setBrowseMode('wholesale'),
+      onClick: () => setBrowse('wholesale'),
     },
     {
       title: 'Official stores',
       subtitle: 'Browse trusted sellers near you',
       cta: 'See stores',
-      onClick: () => setBrowseMode('stores'),
+      onClick: () => setBrowse('stores'),
+    },
+    {
+      title: '10% off with WELCOME10',
+      subtitle: 'First order from ₵50 — Shop Local. Shop Smart.',
+      cta: 'Claim offer',
+      onClick: () => setBrowse('products'),
+    },
+    {
+      title: 'Shop by category',
+      subtitle: 'Groceries, fashion, gadgets, and more nearby',
+      cta: 'Browse categories',
+      onClick: () => navigate(shopRoutes.categories),
     },
   ];
   const activeBanner = banners[bannerIndex];
+
+  React.useEffect(() => {
+    const t = window.setInterval(
+      () => setBannerIndex((i) => (i + 1) % banners.length),
+      5000,
+    );
+    return () => window.clearInterval(t);
+    // banners length is stable for this page
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [banners.length]);
 
   const popularCats = categories.slice(0, 8);
   const deals = filteredProducts.slice(0, 10);
 
   return (
     <div className="space-y-4 pb-2">
+      <PromoPopup />
       {/* Hero: sidebar | banner | user card */}
       <section className="grid grid-cols-1 lg:grid-cols-[220px_minmax(0,1fr)_200px] gap-3">
         <aside className="jm-hero-panel hidden lg:block">
@@ -167,7 +220,7 @@ export const MarketplacePage: React.FC = () => {
               type="button"
               onClick={() => {
                 setSelectedCategory(null);
-                setBrowseMode('products');
+                setBrowse('products');
               }}
               className={`w-full text-left px-3 py-2.5 text-sm flex items-center gap-2 border-b border-border/60 ${
                 !selectedCategory ? 'bg-primary/10 text-primary font-semibold' : 'hover:bg-secondary'
@@ -184,7 +237,7 @@ export const MarketplacePage: React.FC = () => {
                   type="button"
                   onClick={() => {
                     setSelectedCategory(cat);
-                    setBrowseMode('products');
+                    setBrowse('products');
                   }}
                   className={`w-full text-left px-3 py-2.5 text-sm capitalize border-b border-border/40 flex items-center justify-between gap-2 ${
                     active
@@ -307,7 +360,7 @@ export const MarketplacePage: React.FC = () => {
                   type="button"
                   onClick={() => {
                     setSelectedCategory(active ? null : cat);
-                    setBrowseMode('products');
+                    setBrowse('products');
                   }}
                   className={`jm-cat-icon flex flex-col items-center gap-2 rounded-xl p-2 ${
                     active ? 'bg-primary/10' : ''
@@ -341,7 +394,7 @@ export const MarketplacePage: React.FC = () => {
             </div>
             <button
               type="button"
-              onClick={() => setBrowseMode('products')}
+              onClick={() => setBrowse('products')}
               className="text-[11px] font-semibold text-white/95 inline-flex items-center"
             >
               See all <ChevronRight className="w-3.5 h-3.5" />
@@ -371,7 +424,7 @@ export const MarketplacePage: React.FC = () => {
       <section className="grid grid-cols-1 md:grid-cols-2 gap-3">
         <button
           type="button"
-          onClick={() => setBrowseMode('products')}
+          onClick={() => setBrowse('products')}
           className="relative overflow-hidden rounded-xl min-h-[9rem] text-left text-white p-5"
           style={{
             background:
@@ -379,15 +432,15 @@ export const MarketplacePage: React.FC = () => {
           }}
         >
           <p className="text-xs font-semibold uppercase tracking-wide text-white/80">Promo</p>
-          <p className="text-xl font-extrabold mt-1">Shop products</p>
-          <p className="text-sm text-white/90 mt-1">Discover what stores have in stock</p>
+          <p className="text-xl font-extrabold mt-1">WELCOME10 · 10% off</p>
+          <p className="text-sm text-white/90 mt-1">First order from ₵50 — shop local stores</p>
           <span className="inline-flex mt-3 text-xs font-bold bg-white text-foreground rounded-lg px-3 py-1.5">
-            Browse now
+            Shop now
           </span>
         </button>
         <button
           type="button"
-          onClick={() => setBrowseMode('wholesale')}
+          onClick={() => setBrowse('wholesale')}
           className="relative overflow-hidden rounded-xl min-h-[9rem] text-left text-white p-5"
           style={{
             background:
@@ -434,7 +487,7 @@ export const MarketplacePage: React.FC = () => {
             <button
               key={id}
               type="button"
-              onClick={() => setBrowseMode(id)}
+              onClick={() => setBrowse(id)}
               className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition-colors ${
                 browseMode === id
                   ? 'border-primary text-primary'
